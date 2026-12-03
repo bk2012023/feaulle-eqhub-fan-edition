@@ -1,4 +1,6 @@
 Unicode true
+SetCompressor /SOLID lzma
+SetCompressorDictSize 32
 Name "Feaulle EQ Inform"
 OutFile "${OUTPUT}"
 RequestExecutionLevel user

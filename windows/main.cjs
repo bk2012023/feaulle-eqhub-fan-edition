@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, nativeTheme, protocol, screen, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, protocol, screen, session, shell } = require('electron');
 const path = require('node:path');
 const { createIdentityReader } = require('./usb-identity.cjs');
 const { readFile, readdir } = require('node:fs/promises');
@@ -174,7 +174,7 @@ async function launch() {
     return app.getLoginItemSettings().openAtLogin;
   });
   Menu.setApplicationMenu(null);
-  const colors = titleBarColors(nativeTheme.shouldUseDarkColors);
+  const colors = titleBarColors(true);
   const windowOverlay = process.platform === 'win32';
   const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
   const width = Math.min(1140, workArea.width), height = Math.min(730, workArea.height);

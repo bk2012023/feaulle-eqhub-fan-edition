@@ -14,6 +14,14 @@
 | Windows 10/11 x64 | Windows-x64-Setup.exe | 退出托盘中的旧版，双击安装程序，安装到当前用户目录。从开始菜单启动，可在系统的「已安装的应用」卸载。 |
 | Windows x64 便携运行 | windows-x64.zip | 完整解压至固定目录，双击 Feaulle EQ Inform.exe。 |
 
+两端首次启动都使用深色界面。可在「设置」的「外观」中选择浅色或跟随系统，升级会保留已保存的选择。
+
+### 为什么 Windows 安装包比 Mac 大？
+
+以 1.0.5 为例，macOS 的 DMG 约 6–7 MiB，Windows x64 的 Setup.exe 约 109 MiB。Mac 版直接使用系统自带的 SwiftUI 绘制界面、IOKit 与 USB 耳机通信、WebKit 显示登录页面，因此只需分发客户端和资源。Windows 版随 Electron 一起分发 Chromium 和 Node.js，这些运行组件占了下载体积的大部分。
+
+Windows 安装程序使用 LZMA 整体压缩，可以离线安装。便携 ZIP 含有同一套程序，压缩方式不同，下载体积也更大。两种 Windows 包任选其一即可。
+
 本版 macOS 应用使用本地签名，尚未进行 Apple 公证。Windows 安装包未做 Authenticode 签名。发布页提供 SHA-256 校验文件。项目介绍 HTML 可以从同一发布页下载，双击后可离线查看。
 
 ## 第一次使用

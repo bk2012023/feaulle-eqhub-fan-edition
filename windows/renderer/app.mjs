@@ -70,7 +70,7 @@ const cursorKey=()=>productID+'/'+selectedSource();
 function settingsOf(item) {return item && (settingsCache.get(item) ?? item.settings);}
 function currentState(){return controller?.state ?? {};}
 function renderTheme(){
-  const t=$('theme').value || 'system';
+  const t=$('theme').value;
   const tone=t==='system' ? (themeQuery.matches?'dark':'light') : t;
   const changed=document.documentElement.dataset.tone!==tone;
   document.documentElement.dataset.theme=t; document.documentElement.dataset.tone=tone;
@@ -523,8 +523,10 @@ async function openSettings(){
 }
 async function init(){
   if(bridge.windowOverlay) document.documentElement.dataset.windowOverlay='true';
-  const savedTheme=getPref('theme','system');
-  $('theme').value=['light','dark'].includes(savedTheme)?savedTheme:'system';renderTheme();
+  const defaultTheme=document.documentElement.dataset.theme;
+  const savedTheme=getPref('theme',defaultTheme);
+  $('theme').value=['system','light','dark'].includes(savedTheme)?savedTheme:defaultTheme;
+  renderTheme();
   themeQuery.addEventListener('change',renderTheme);
   $('mark').src=asset('Feaulle-mark.svg');
   lib=await createLibrary();

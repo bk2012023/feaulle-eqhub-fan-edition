@@ -38,12 +38,38 @@ jobs:
           name: release-files
           path: artifacts/
           if-no-files-found: error
-  publish:
+  windows-appearance:
     needs: packages
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: artifacts
+      - name: Install and check the Windows release
+        shell: pwsh
+        run: |
+          $installer = Get-Item artifacts/*-Windows-x64-Setup.exe
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exited with $($install.ExitCode)" }
+          $toolsDir = Join-Path $env:RUNNER_TEMP 'appearance-test'
+          npm install --prefix $toolsDir --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:NODE_PATH = Join-Path $toolsDir 'node_modules'
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs/Feaulle EQ Inform/Feaulle EQ Inform.exe'
+          node windows/test/appearance-smoke.cjs $exe
+  publish:
+    needs: windows-appearance
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: release-files
@@ -52,4 +78,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Feaulle EQ Inform ${GITHUB_REF_NAME#v}" --notes "macOS 用户下载 DMG，Windows 用户下载 Setup.exe 或便携 ZIP。项目介绍 HTML 支持离线查看。SHA256SUMS.txt 可用于核对下载文件。"
+          version="${GITHUB_REF_NAME#v}"
+          awk -v version="$version" '/^## / { if (found) exit; found = ($2 == version); next } found' CHANGELOG.md > release-notes.md
+          echo 'macOS 用户下载 DMG，Windows 用户下载 Setup.exe 或便携 ZIP。项目介绍 HTML 支持离线查看。SHA256SUMS.txt 可用于核对下载文件。' >> release-notes.md
+          gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Feaulle EQ Inform $version" --notes-file release-notes.md

@@ -105,7 +105,6 @@ struct StudioView: View {
         }
         .ignoresSafeArea(.container, edges: .top)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { panelSize = $0 }
-        .preferredColorScheme(appearance.scheme)
     }
 
     private func workspace(in size: CGSize) -> some View {
@@ -229,6 +228,7 @@ struct StudioView: View {
         .alert(PhantomApp.displayName, isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
             Button("好", role: .cancel) {}
         } message: { Text(notice ?? "") }
+        .preferredColorScheme(appearance.scheme)
     }
 
     private var author: String {
