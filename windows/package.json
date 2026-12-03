@@ -1,0 +1,17 @@
+{
+  "name": "feaulle-eq-inform",
+  "productName": "Feaulle EQ Inform",
+  "description": "适用于绯乐耳机的独立 EQ 客户端",
+  "version": "1.0.4",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.mjs",
+    "package:win": "node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.6.0"
+  }
+}

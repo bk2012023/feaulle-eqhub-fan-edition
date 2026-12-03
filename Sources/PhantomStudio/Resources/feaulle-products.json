@@ -1,0 +1,229 @@
+[
+  {
+    "id": 12,
+    "title": "Feaulle RX01",
+    "display_name": "RX01",
+    "short_name": "Feaulle RX01",
+    "status": "published",
+    "product_type": "decoder",
+    "vendor_id": "0x0666",
+    "device_product_id": "0xFC03",
+    "image_url": "https://library.feaulle.com/uploads/29/51be8a83-a5f6-4802-9d35-ea3632a96e87.jpg"
+  },
+  {
+    "id": 7,
+    "title": "Feaulle 幻-Magic",
+    "display_name": "幻 MAGIC",
+    "product_description": "幻启佳音 静拾人声",
+    "product_url": "https://www.feaulle.com/product/magic",
+    "short_name": "Feaulle Magic",
+    "status": "published",
+    "product_type": "decoder",
+    "vendor_id": "0x0661",
+    "device_product_id": "0xFC01",
+    "image_url": "https://www.feaulle.com/images/product/magic/1.png",
+    "hero_source_url": "https://www.feaulle.com/images/product/magic/detail1.png",
+    "resource": "Feaulle-7",
+    "dark_resource": "Feaulle-7-Noir"
+  },
+  {
+    "id": 6,
+    "title": "Feaulle 影-Phantom",
+    "short_name": "Feaulle Phantom",
+    "status": "published",
+    "product_type": "headphone",
+    "vendor_id": "0x31B2",
+    "device_product_id": "0xFA02",
+    "image_url": "https://library.feaulle.com/uploads/1775789247761_%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_20260410104223_1249_377_b072f4ae43de91ee.jpg",
+    "resource": "Phantom-Pearl",
+    "flat_source_id": "5fa17cd7-9c83-4f89-934e-8c11d789fbd2",
+    "flat_bands": [
+      {
+        "frequency": 30,
+        "q": 0.001
+      },
+      {
+        "frequency": 63,
+        "q": 0.001
+      },
+      {
+        "frequency": 125,
+        "q": 0.001
+      },
+      {
+        "frequency": 250,
+        "q": 0.001
+      },
+      {
+        "frequency": 500,
+        "q": 0.001
+      },
+      {
+        "frequency": 1000,
+        "q": 0.001
+      }
+    ],
+    "display_name": "影 Phantom",
+    "product_description": "传递听觉温度",
+    "product_url": "https://www.feaulle.com/product/phantom",
+    "dark_resource": "Phantom-Noir"
+  },
+  {
+    "id": 4,
+    "title": "Feaulle 曜-SHINE",
+    "short_name": "曜",
+    "status": "unpublished",
+    "product_type": "headphone",
+    "vendor_id": "0xFEEE",
+    "device_product_id": "0xFB01",
+    "image_url": "https://www.feaulle.com/images/product/shine/1.jpg",
+    "resource": "Feaulle-4",
+    "display_name": "曜 SHINE",
+    "product_description": "轻松驾驭不同场景，赋予超越期待的声学体验",
+    "product_url": "https://www.feaulle.com/product/shine",
+    "dark_resource": "Feaulle-4-Noir",
+    "hero_source_url": "https://www.feaulle.com/images/product/shine/7.jpg"
+  },
+  {
+    "id": 8,
+    "title": "Feaulle 涟3-LIANIII",
+    "short_name": "Feaulle LianIII",
+    "status": "published",
+    "product_type": "headphone",
+    "vendor_id": "0x3302",
+    "device_product_id": "0xFA03",
+    "image_url": "https://library.feaulle.com/uploads/1790557991773_%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_20260928091248_325_5_ee80dc573ef16750.jpg",
+    "resource": "Feaulle-8",
+    "flat_source_id": "bde0711f-83a8-4bbb-8206-63495727ff95",
+    "flat_bands": [
+      {
+        "frequency": 160,
+        "q": 0.6
+      },
+      {
+        "frequency": 8050,
+        "q": 2
+      },
+      {
+        "frequency": 2750,
+        "q": 2
+      },
+      {
+        "frequency": 14000,
+        "q": 2
+      },
+      {
+        "frequency": 500,
+        "q": 0.1
+      },
+      {
+        "frequency": 1000,
+        "q": 0.1
+      }
+    ],
+    "dark_resource": "Feaulle-8-Noir",
+    "hero_source_url": "https://library.feaulle.com/uploads/9/d37eb73f-1c2e-4ae0-b556-d13cb4e67478.png",
+    "display_name": "涟 LIAN III",
+    "product_description": "声承新启 闻声破局",
+    "product_url": "https://www.feaulle.com/product/lian3"
+  },
+  {
+    "id": 5,
+    "title": "Feaulle 虹-Rainbow",
+    "short_name": "Feaulle Rainbow",
+    "status": "published",
+    "product_type": "headphone",
+    "vendor_id": "0xE0B",
+    "device_product_id": "0xFA01",
+    "image_url": "https://library.feaulle.com/uploads/1764591241353_D562E390-5C00-49f4-8EE1-D7118426CB8C_d801e2073c44405d.jpg",
+    "resource": "Feaulle-5",
+    "flat_source_id": "1bf8e95b-c589-4ecc-bb7f-a5500a603e0f",
+    "flat_bands": [
+      {
+        "frequency": 30,
+        "q": 1.3
+      },
+      {
+        "frequency": 100,
+        "q": 0.75
+      },
+      {
+        "frequency": 200,
+        "q": 0.75
+      },
+      {
+        "frequency": 500,
+        "q": 0.75
+      },
+      {
+        "frequency": 1000,
+        "q": 0.75
+      },
+      {
+        "frequency": 3000,
+        "q": 0.75
+      },
+      {
+        "frequency": 5000,
+        "q": 0.75
+      },
+      {
+        "frequency": 8000,
+        "q": 0.75
+      }
+    ],
+    "dark_resource": "Feaulle-5-Noir",
+    "hero_source_url": "https://library.feaulle.com/uploads/1772586444317_banner_01c96c3528cfdf76.png",
+    "display_name": "虹 Rainbow",
+    "product_description": "自然通透的奥秘",
+    "product_url": "https://www.feaulle.com/product/rainbow"
+  },
+  {
+    "id": 2,
+    "title": "绯乐Lyric",
+    "short_name": "Lyric",
+    "status": "unpublished",
+    "product_type": "headphone",
+    "vendor_id": "0xFEEE",
+    "device_product_id": "0xFA01",
+    "image_url": "https://www.feaulle.com/images/product/lyric/1.jpg",
+    "resource": "Feaulle-2",
+    "display_name": "诗 Lyric",
+    "product_description": "自然通透的奥秘",
+    "product_url": "https://www.feaulle.com/product/lyric",
+    "dark_resource": "Feaulle-2-Noir",
+    "hero_source_url": "https://www.feaulle.com/images/product/lyric/detail1.png"
+  },
+  {
+    "id": 3,
+    "title": "绯乐世纪Century",
+    "short_name": "Century",
+    "status": "unpublished",
+    "product_type": "headphone",
+    "vendor_id": "0xFEEE",
+    "device_product_id": "0xFA01",
+    "image_url": "https://www.feaulle.com/images/product/century/1.jpg",
+    "resource": "Feaulle-3",
+    "display_name": "世纪 Century",
+    "product_description": "回归本真原声",
+    "product_url": "https://www.feaulle.com/product/century",
+    "dark_resource": "Feaulle-3-Noir",
+    "hero_source_url": "https://www.feaulle.com/images/product/century/detail1.png"
+  },
+  {
+    "id": 1,
+    "title": "绯乐涟二代LIAN2",
+    "short_name": "LIAN2",
+    "status": "unpublished",
+    "product_type": "headphone",
+    "vendor_id": "0xFEEE",
+    "device_product_id": "0xFA01",
+    "image_url": "https://www.feaulle.com/images/product/lian2/1.jpg",
+    "resource": "Feaulle-1",
+    "display_name": "涟 LIAN II",
+    "product_description": "HiFi级电竞耳机新标杆",
+    "product_url": "https://www.feaulle.com/product/lian2",
+    "dark_resource": "Feaulle-1-Noir",
+    "hero_source_url": "https://www.feaulle.com/images/product/lian2/detail1.png"
+  }
+]

@@ -1,0 +1,55 @@
+name: Release desktop clients
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check tag and platform versions
+        run: |
+          version="$(node -p "require('./windows/package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$version"
+          test "$(plutil -extract CFBundleShortVersionString raw script/Info.plist)" = "$version"
+      - run: swift test
+      - run: ./script/package-macos.sh
+      - run: npm ci && npm test && npm run package:win
+        working-directory: windows
+      - run: |
+          command -v makensis >/dev/null || brew install makensis
+          python3 windows/scripts/build-installer.py
+      - name: Collect downloads
+        run: |
+          mkdir artifacts
+          cp dist/*.dmg dist/*-Setup.exe artifacts/
+          version="${GITHUB_REF_NAME#v}"
+          cp "dist/Feaulle EQ Inform-$version-windows-x64.zip" "artifacts/Feaulle-EQ-Inform-$version-windows-x64.zip"
+          cp docs/index.html artifacts/Feaulle-EQ-Inform.html
+          cd artifacts
+          shasum -a 256 * > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: artifacts/
+          if-no-files-found: error
+  publish:
+    needs: packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: artifacts
+      - name: Publish tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Feaulle EQ Inform ${GITHUB_REF_NAME#v}" --notes "macOS 用户下载 DMG，Windows 用户下载 Setup.exe 或便携 ZIP。项目介绍 HTML 支持离线查看。SHA256SUMS.txt 可用于核对下载文件。"
