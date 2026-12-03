@@ -204,7 +204,7 @@ function applyBadge(c,i){
 }
 function makeCard(i){
   const key=itemKey(i), card=el('div','card');card.dataset.key=key;
-  const b=action('',null,()=>selectItem(i),'card-main');b.setAttribute('aria-label','预览 '+i.title);
+  const b=action('',null,()=>selectItem(i),'card-main');b.setAttribute('aria-label','选择 '+i.title);
   const cover=el('span','cover');cover.dataset.color=palette(i);
   const plot=el('span','plot'), curve=chart(settingsOf(i),true);if(curve)plot.append(curve);cover.append(plot);applyBadge(cover,i);
   const title=el('span','card-title',i.title);title.title=i.title;

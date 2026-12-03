@@ -277,7 +277,7 @@ private struct HeroResponse: View {
         .mask(LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0),
                                      .init(color: .black, location: 0.07), .init(color: .black, location: 0.88),
                                      .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
-        .accessibilityLabel("正在预览的 EQ 曲线")
+        .accessibilityLabel("选中 EQ 的曲线")
         .accessibilityValue("\(settings.bands.count) 个滤波器，20 赫兹至 20 千赫兹")
     }
 }

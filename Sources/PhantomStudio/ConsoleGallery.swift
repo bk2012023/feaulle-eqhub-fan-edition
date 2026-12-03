@@ -556,9 +556,9 @@ private struct GalleryCard: View {
             preview = result
         }
         .accessibilityLabel(item.title)
-        .accessibilityValue([item.subtitle, statsDescription, gameDescription, selected ? "正在预览" : nil, writeDescription]
+        .accessibilityValue([item.subtitle, statsDescription, gameDescription, selected ? "已选中" : nil, writeDescription]
             .compactMap { $0 }.joined(separator: "，"))
-        .accessibilityHint("预览此调音")
+        .accessibilityHint("选择这套 EQ")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .help([item.title, item.subtitle, statsDescription, gameDescription].compactMap { $0 }.joined(separator: " · "))
         .overlay(alignment: .topLeading) {

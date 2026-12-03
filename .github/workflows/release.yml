@@ -30,7 +30,6 @@ jobs:
           cp dist/*.dmg dist/*-Setup.exe artifacts/
           version="${GITHUB_REF_NAME#v}"
           cp "dist/Feaulle EQ Inform-$version-windows-x64.zip" "artifacts/Feaulle-EQ-Inform-$version-windows-x64.zip"
-          cp docs/index.html artifacts/Feaulle-EQ-Inform.html
           cd artifacts
           shasum -a 256 * > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
@@ -80,5 +79,5 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           awk -v version="$version" '/^## / { if (found) exit; found = ($2 == version); next } found' CHANGELOG.md > release-notes.md
-          echo 'macOS 用户下载 DMG，Windows 用户下载 Setup.exe 或便携 ZIP。项目介绍 HTML 支持离线查看。SHA256SUMS.txt 可用于核对下载文件。' >> release-notes.md
+          echo 'macOS 用户下载 DMG，Windows 用户下载 Setup.exe 或便携 ZIP。SHA256SUMS.txt 可用于核对下载文件。' >> release-notes.md
           gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Feaulle EQ Inform $version" --notes-file release-notes.md
