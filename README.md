@@ -1,37 +1,89 @@
-![绯乐声境 EQ · Feaulle EQ Inform](docs/media/01-intro.jpg)
+<h1 align="center"><img src="docs/media/overview.jpg" alt="Feaulle EQhub inform — 在 macOS 和 Windows 上选预设、调 EQ，把设置写入耳机。" width="100%"></h1>
 
-Feaulle EQ Inform 是为绯乐 USB DSP 耳机开发的独立桌面客户端。可以把喜欢的官方或社区 EQ 写入耳机，也可以先改一份，保存到自己的电脑上。
+<p align="center"><strong>为绯乐 USB 耳机调音的非官方桌面客户端</strong></p>
 
-[下载 macOS 版](https://github.com/bk2012023/feaulle-eq-inform/releases/download/v1.0.5/Feaulle-EQ-Inform-1.0.5-macOS-arm64.dmg) · [下载 Windows 版](https://github.com/bk2012023/feaulle-eq-inform/releases/download/v1.0.5/Feaulle-EQ-Inform-1.0.5-Windows-x64-Setup.exe) · [安装帮助与文件校验](docs/installation.md)
+<p align="center"><a href="https://github.com/bk2012023/feaulle-eq-inform/releases/download/v1.0.6/Feaulle-EQhub-inform-1.0.6-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eq-inform/releases/download/v1.0.6/Feaulle-EQhub-inform-1.0.6-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eq-inform/releases/tag/v1.0.6">v1.0.6 发行文件</a> · <a href="https://github.com/bk2012023/feaulle-eq-inform/blob/main/LICENSE">MIT 许可</a></p>
 
-[绯乐官网](https://www.feaulle.com/) · [绯乐声境网页版](https://eqhub.feaulle.com/)
+## 为什么做这个工具
 
-## 第一次使用
+找到一套喜欢的预设，有时只想再改一点低频。用 **Feaulle EQhub inform**，可以把原作留在预设库，另存一份自己的调音。接上耳机后，原作和副本都可以选来写入。[绯乐官网](https://www.feaulle.com/) · [官方 EQ 网页](https://eqhub.feaulle.com/)
 
-在右上角的耳机菜单选型号，再点一张卡片选中 EQ。想看它调了哪些频段，点「曲线与参数」。
+## 核心特性
 
-![预设库完整窗口，标出设备菜单、预设卡片、参数详情、微调和写入入口](docs/media/panels/01-library.jpg)
+- **预设与收藏**　按设备浏览官方精调和社区作品，按名称、作者或标签搜索。点卡片上的星标收藏，下次用「只看收藏」找回。
+- **曲线与参数**　查看均衡曲线、各频段设置和作者说明。在曲线上移动指针，可读取对应频率的数值。
+- **本地微调**　从预设复制一份，或在「我的调音」新建平直 EQ。逐段调整滤波器类型、频率、增益和 Q 值，也可以调整整套 EQ 的增益。曲线随参数更新。有型号频响数据时，还能对照原始频响与调音后的预计频响。
+- **官网同步**　更新设备清单和当前型号的预设。登录绯乐账号后，还能把官网保存的个人配置取回到「我的调音」。
+- **写入耳机**　通过 USB 把选好的 EQ 写入匹配的耳机，写入状态显示在列表标题旁。
 
-| 想做什么 | 从哪里开始 |
-| --- | --- |
-| 查看或比较两套 EQ | 选一张卡片，打开「曲线与参数」。点「完成」返回后，可另选一张查看。[查看详情图解](docs/panels.md#曲线与参数) |
-| 改一份自己的 EQ | 点「微调副本」，改好后点「保存调音」，在「我的调音」找回。[编辑器图解](docs/panels.md#自定义-eq) |
-| 把选好的 EQ 写入耳机 | 用 USB 接上对应型号，点「应用到耳机」，登录并核对名称后点「确认应用」。[写入步骤和状态](docs/workflows.md#写进耳机) |
+## 支持设备
 
-[全部窗口图解](docs/panels.md) · [操作指南与常见问题](docs/workflows.md) · [完整功能和快捷键](docs/features.md)
+| 型号 | 预设浏览与参数查看 | 本地微调 | 写入方式 |
+| --- | :---: | :---: | --- |
+| **影 Phantom** | 支持 | 支持（新建 6 段） | 客户端 USB 写入，校验设备回执 |
+| **虹 Rainbow** | 支持 | 支持（新建 8 段） | 客户端 USB 写入，校验设备回执 |
+| **涟 LIAN III** | 支持 | 支持（新建 6 段） | 客户端 USB 写入，校验设备回执 |
+| **幻 MAGIC · 解码器** | 支持 | — | 点「前往官网调音」，在[官方解码器编辑器](https://eqhub.feaulle.com/eq/decoder)连接设备并写入 |
 
-## 适配设备
+表中段数指新建调音。微调已有预设会沿用原作的频段。参数详情以作品公开或账号获准读取的内容为准。
 
-影 Phantom、虹 Rainbow、涟 LIAN III 可在客户端调音并写入匹配的 USB 耳机。幻 MAGIC 解码器在客户端挑选作品，点「前往官网调音」进入网页版完成设备操作。[声境解码器编辑器](https://eqhub.feaulle.com/eq/decoder)
+## 界面与操作
 
-## 项目资料
+### 在预设库选一套 EQ
 
-原创代码和原创文档采用 MIT 许可。产品照片、品牌图形和预设作品的归属见素材说明。[MIT 许可](LICENSE) · [素材说明](THIRD_PARTY_NOTICES.md)
+[![macOS 预设库完整窗口。标注指向设备菜单、选中的「流行女声」卡片和「曲线与参数」。](docs/media/select-guide.jpg)](docs/media/library.jpg)
 
-[版本记录](CHANGELOG.md) · [从源码构建](docs/build.md) · [反馈问题](https://github.com/bk2012023/feaulle-eq-inform/issues)
+点右上角的耳机图标选择型号，或选「跟随连接的耳机」。在「官方精调」或「社区作品」中点一张卡片，窗口上方会显示选中的作品。想直接用原作，可以接着点「应用到耳机」。
 
-## 请维护者喝杯咖啡
+### 查看曲线和频段参数
 
-客户端免费使用。如果它帮你调出了喜欢的声音，可以通过微信请维护者钟成林喝杯咖啡。
+[![macOS「曲线与参数」窗口。左侧是所选 EQ 的均衡曲线，右侧是各频段的类型、频率、增益和 Q 值。](docs/media/detail-guide.jpg)](docs/media/detail.jpg)
 
-[![钟成林的微信赞赏码，点击查看原图](docs/media/wechat-preview.jpg)](docs/media/wechat-appreciation.jpg)
+选好 EQ 后点「曲线与参数」。图中打开的是已保存的「流行女声 · 演示副本」，在右侧能读到第一段的设置为 30 Hz、−2.4 dB、Q 0.5。点「完成」回到主窗口。
+
+### 微调并保存副本
+
+[![macOS 自定义 EQ 编辑器。标注指向频段控件和右下角的「保存调音」。](docs/media/edit-guide.jpg)](docs/media/editor.jpg)
+
+回到「预设库」，选中原作并点「微调副本」。图中把第一段 30 Hz 的增益从 −2.5 dB 调到 −2.4 dB，其余频段保持原值。点「保存调音」，会进入「我的调音」并选中刚保存的副本。以后要接着改，点「编辑调音」。
+
+### 把选好的 EQ 写进耳机
+
+[![macOS「我的调音」窗口。标注指向「应用到耳机」和列表标题旁的状态，截图时耳机尚未连接。](docs/media/apply-guide.jpg)](docs/media/apply.jpg)
+
+联网，通过 USB 只接一台与所选 EQ 型号匹配的耳机。点「应用到耳机」，按提示登录绯乐账号，核对型号和 EQ 名称，再点「确认应用」。列表标题旁出现绿点和 EQ 名称，表示耳机已确认本次写入。
+
+## 快速开始
+
+1. **安装客户端。** macOS 14 及以上的 Apple Silicon 电脑使用 DMG，打开后将应用拖入「应用程序」。Windows 10 / 11 x64 可运行安装程序，或把[便携版 ZIP](https://github.com/bk2012023/feaulle-eq-inform/releases/download/v1.0.6/Feaulle-EQhub-inform-1.0.6-windows-x64.zip)完整解压后运行。
+2. **选预设。** 初次打开默认为深色。在右上角选型号，到「预设库」点选作品。想看参数时点「曲线与参数」，想改一份时点「微调副本」。
+3. **试听。** 耳机用户接好 USB 后点「应用到耳机」并确认，看到本次写入的绿点后播放熟悉的音乐。幻 MAGIC 用户在客户端选好作品后，点「前往官网调音」。
+
+<details>
+<summary><strong>连接、外观与安装常见问题</strong></summary>
+
+**客户端显示「等待耳机连接」，如何重新检测？** 只保留一台可调音的 USB 耳机，选择「跟随连接的耳机」。在设置中点「重新检测」（macOS）或「检测设备」（Windows）。
+
+**看到「结果待确认」怎么办？** 这次写入还没有得到可校验的回执。先核对连接和当前音色，再决定是否重试。灰点旁的旧名称可能来自本机上次保存的写入记录。
+
+**可以调整外观和自启动吗？** 在设置中可选深色、浅色或跟随系统，也可开启「登录时自动启动」。
+
+**为什么两端的安装包大小差很多？** macOS 版直接使用系统自带的 SwiftUI 和 WebKit。Windows 版随 Electron 一起分发 Chromium 和 Node.js，这部分占了安装包的大头。需要核对下载文件时，可使用这版的 [SHA-256 校验清单](https://github.com/bk2012023/feaulle-eq-inform/releases/download/v1.0.6/SHA256SUMS.txt)。
+
+</details>
+
+## 账号与数据说明
+
+- **保存在本机。** 内置预设可以离线浏览。收藏和调音副本保存在当前电脑。「保存调音」存下的是本机副本，官网账号中的原作独立保留。
+- **同步官网配置。** 在设置中登录绯乐账号，再点「立即同步」。自动同步可选每小时、每 6 小时或每天，在客户端运行期间生效，也可关闭。要从账号删除一份官网配置，选中那份配置后点「删除官网配置」，再确认「从官网删除」。
+- **写入时需要联网。** 客户端通过绯乐官方服务准备写入指令并校验耳机回执。写入本机副本时，会将这份调音的频段和整体增益发送给官方服务。
+
+## 免责声明
+
+本项目由 [bk2012023](https://github.com/bk2012023) 独立维护，是社区开发的非官方客户端。原创代码和文档采用 MIT 许可。绯乐品牌、产品摄影和预设作品归各自权利人所有。[素材署名](https://github.com/bk2012023/feaulle-eq-inform/blob/main/THIRD_PARTY_NOTICES.md) · [反馈问题](https://github.com/bk2012023/feaulle-eq-inform/issues)
+
+## 支持维护者
+
+如果这个工具帮你调出了喜欢的声音，可以用微信请 **bk2012023** 喝杯咖啡。软件免费，赞赏随意。
+
+<a href="docs/media/wechat-appreciation.jpg"><img src="docs/media/wechat.png" width="168" height="168" alt="bk2012023 的微信赞赏码"></a>

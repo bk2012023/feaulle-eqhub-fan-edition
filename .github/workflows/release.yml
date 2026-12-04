@@ -27,9 +27,9 @@ jobs:
       - name: Collect downloads
         run: |
           mkdir artifacts
-          cp dist/*.dmg dist/*-Setup.exe artifacts/
           version="${GITHUB_REF_NAME#v}"
-          cp "dist/Feaulle EQ Inform-$version-windows-x64.zip" "artifacts/Feaulle-EQ-Inform-$version-windows-x64.zip"
+          prefix="dist/Feaulle-EQhub-inform-$version"
+          cp "$prefix-macOS-arm64.dmg" "$prefix-Windows-x64-Setup.exe" "$prefix-windows-x64.zip" artifacts/
           cd artifacts
           shasum -a 256 * > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
@@ -60,7 +60,7 @@ jobs:
           npm install --prefix $toolsDir --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:NODE_PATH = Join-Path $toolsDir 'node_modules'
-          $exe = Join-Path $env:LOCALAPPDATA 'Programs/Feaulle EQ Inform/Feaulle EQ Inform.exe'
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs/Feaulle EQhub inform/Feaulle EQhub inform.exe'
           node windows/test/appearance-smoke.cjs $exe
   publish:
     needs: windows-appearance
@@ -80,4 +80,4 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           awk -v version="$version" '/^## / { if (found) exit; found = ($2 == version); next } found' CHANGELOG.md > release-notes.md
           echo 'macOS 用户下载 DMG，Windows 用户下载 Setup.exe 或便携 ZIP。SHA256SUMS.txt 可用于核对下载文件。' >> release-notes.md
-          gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Feaulle EQ Inform $version" --notes-file release-notes.md
+          gh release create "$GITHUB_REF_NAME" artifacts/* --repo "$GITHUB_REPOSITORY" --verify-tag --title "Feaulle EQhub inform $version" --notes-file release-notes.md

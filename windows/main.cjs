@@ -4,9 +4,18 @@ const { createIdentityReader } = require('./usb-identity.cjs');
 const { readFile, readdir } = require('node:fs/promises');
 const { api, site, validatePath, readAccount, authenticatedFetch } = require('./service.cjs');
 
-const appName = 'Feaulle EQ Inform';
+const appName = require('./package.json').productName;
+const legacyName = 'Feaulle EQ Inform';
+// Keep existing Windows drafts, favourites, settings and website sessions after the rename.
+if (process.platform === 'win32' && !app.commandLine.hasSwitch('user-data-dir')) {
+  const profilePath = path.join(app.getPath('appData'), legacyName);
+  require('node:fs').mkdirSync(profilePath, {recursive:true});
+  app.setPath('userData', profilePath);
+  app.setPath('sessionData', profilePath);
+}
 app.setName(appName);
-app.setAppUserModelId('Feaulle.EQInform');
+const appId = 'Feaulle.EQInform';
+app.setAppUserModelId(appId);
 protocol.registerSchemesAsPrivileged([{ scheme: 'studio', privileges: {
   standard: true, secure: true, supportFetchAPI: true, corsEnabled: false
 } }]);
@@ -132,7 +141,28 @@ function configureDevices(ses, products) {
     reply(matches.length === 1 ? matches[0].deviceId : '');
   });
 }
+function updatePortableStartupPath() {
+  // An old portable copy may have been replaced in place or extracted beside the new one.
+  const directory = path.dirname(process.execPath);
+  const oldExe = legacyName + '.exe';
+  const candidates = [path.join(directory, oldExe)];
+  if (path.basename(directory).toLowerCase() === appName.toLowerCase()) {
+    candidates.push(path.join(path.dirname(directory), legacyName, oldExe));
+  }
+  for (const oldPath of candidates) {
+    const {launchItems} = app.getLoginItemSettings({path:oldPath});
+    const item = launchItems.find(entry => entry.scope === 'user' && entry.name === appId && entry.args.length === 0);
+    if (item) {
+      app.setLoginItemSettings({openAtLogin:true, path:process.execPath, enabled:item.enabled});
+      break;
+    }
+  }
+}
+
 async function launch() {
+  if (app.isPackaged && process.platform === 'win32' && !app.commandLine.hasSwitch('user-data-dir')) {
+    updatePortableStartupPath();
+  }
   for (const name of await readdir(uiRoot)) uiFiles.add(name);
   for (const name of await readdir(assetRoot)) assets.add(name);
   protocol.handle('studio', async request => {

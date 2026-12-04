@@ -1,6 +1,7 @@
 .build/
 .cache/
 dist/
+output/
 .DS_Store
 
 node_modules/
