@@ -62,7 +62,14 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 3. **试听。** 耳机用户接好 USB 后点「应用到耳机」并确认，看到本次写入的绿点后播放熟悉的音乐。幻 MAGIC 用户在客户端选好作品后，点「前往官网调音」。
 
 <details>
-<summary><strong>连接、外观与安装常见问题</strong></summary>
+<summary><strong>常见问题 · 下载与安装、耳机连接与外观</strong></summary>
+
+**macOS 提示「Apple 无法验证」，怎么打开？** 确认应用来自本项目发行页后，点「完成」。打开「系统设置 → 隐私与安全性」，向下找到 Feaulle EQHub (Fan Edition)，点「仍要打开」，再按提示确认。[Apple 操作说明](https://support.apple.com/zh-cn/102445)
+
+**Windows 下载或打开安装包时出现提示，怎么继续？** 确认安装包来自本项目发行页后，按看到的提示操作。
+
+- **Edge 下载时提示「通常不会下载」**　打开该下载项的「更多操作」（…），点「保留」。在确认窗口展开「删除」旁的小箭头，选「仍然保留」。[Edge 下载说明](https://learn.microsoft.com/zh-cn/deployedge/microsoft-edge-security-smartscreen)
+- **双击安装包后提示「Windows 已保护你的电脑」**　点「更多信息」，核对安装包文件名，再点「仍要运行」进入安装向导。如果已经看到安装向导，按向导继续即可。[Windows SmartScreen 说明](https://learn.microsoft.com/zh-cn/windows/apps/package-and-deploy/smartscreen-reputation)
 
 **客户端显示「等待耳机连接」，如何重新检测？** 只保留一台可调音的 USB 耳机，选择「跟随连接的耳机」。在设置中点「重新检测」（macOS）或「检测设备」（Windows）。
 

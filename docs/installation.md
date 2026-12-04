@@ -12,9 +12,29 @@
 
 首次打开默认为深色。「设置 → 外观」里可以切换浅色或跟随系统，升级会保留已保存的选择。
 
-## 首次打开时，系统为什么可能提示无法验证发布者？
+## macOS 首次打开时提示「Apple 无法验证」
 
-1.0.7 的 macOS 版尚未经过 Apple 公证，Windows 安装包尚未签名。请从[项目发行页](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/latest)下载。核对文件时，选用与下载版本相同的 `SHA256SUMS.txt`。
+v1.0.7 采用本地签名，尚未经过 Apple 公证。确认 DMG 来自本项目的 GitHub 发行页后，可在系统设置中单独允许这款应用运行。
+
+1. 把应用从 DMG 拖到「应用程序」，再从「应用程序」双击打开。看到「未打开」或「Apple 无法验证」时，点「完成」。
+2. 打开左上角的苹果菜单 ，进入「系统设置 → 隐私与安全性」（部分版本显示「隐私与安全」），向下滚动到「安全性」。
+3. 找到 **Feaulle EQHub (Fan Edition)** 被阻止的提示，点「仍要打开」。如果应用旁先显示「打开」，先点它，再点「仍要打开」。按提示验证身份；若再次弹出确认框，点「打开」。
+
+系统会记住这次选择，以后可以直接从「应用程序」打开。如果看不到对应按钮，回到「应用程序」双击一次，再立即回到设置查看。[Apple 官方操作说明](https://support.apple.com/zh-cn/102445)
+
+## Windows 下载或打开安装程序时出现提示
+
+v1.0.7 的 Windows 安装程序尚未签名。请从本项目发行页下载 `Feaulle-EQHub-Fan-Edition-1.0.7-Windows-x64-Setup.exe`。
+
+1. **下载时**，如果 Edge 提示「通常不会下载」，打开下载项的「更多操作」（…），点「保留」。在确认窗口展开「删除」旁的小箭头，选「仍然保留」。部分版本用「显示更多」展开选项。[Edge 下载说明](https://learn.microsoft.com/zh-cn/deployedge/microsoft-edge-security-smartscreen)
+2. **下载完成后**，在文件资源管理器中双击安装包。如果 SmartScreen 显示「Windows 已保护你的电脑」，点「更多信息」（More info），核对文件名，再点「仍要运行」（Run anyway）。
+3. **进入安装向导后**，按提示完成安装，再从开始菜单打开 **Feaulle EQHub (Fan Edition)**。
+
+如果单位管理的电脑没有「仍要运行」按钮，请联系管理员。若 Windows 安全中心明确报告检测到威胁，请停止安装。[微软 SmartScreen 说明](https://learn.microsoft.com/zh-cn/windows/apps/package-and-deploy/smartscreen-reputation)
+
+## 核对下载文件
+
+两端都可以使用同一发行版本的 `SHA256SUMS.txt` 核对下载文件。
 
 在 macOS 终端运行 `shasum -a 256 文件名`，在 Windows PowerShell 运行 `Get-FileHash -Algorithm SHA256 "文件名"`。将结果与清单中同名文件的校验值比较。[1.0.7 校验清单](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.7/SHA256SUMS.txt)
 
