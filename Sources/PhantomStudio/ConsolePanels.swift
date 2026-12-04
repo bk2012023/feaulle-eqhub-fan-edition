@@ -30,7 +30,7 @@ struct SoundInspector: View {
                     }
                 }
                 Spacer(minLength: 4)
-                if let webURL { Link("在绯乐声境查看", destination: webURL).font(.callout) }
+                if let webURL { Link("在官网查看", destination: webURL).font(.callout) }
                 Button("完成") { dismiss() }.keyboardShortcut(.cancelAction)
             }
             .padding(.horizontal, 20).padding(.vertical, 14)

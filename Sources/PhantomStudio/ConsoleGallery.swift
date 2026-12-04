@@ -48,7 +48,7 @@ struct ConsoleGallery: View {
                 return "正在从官网删除「\(config.title)」…"
             }
             if let websiteDeletionFeedback { return websiteDeletionFeedback }
-            if model.activeProduct?.decoderEditorURL != nil { return "解码器的个人调音由绯乐声境官网管理。" }
+            if model.activeProduct?.decoderEditorURL != nil { return "解码器的个人调音在官方解码器编辑器中管理。" }
             return signedIn ? "本机调音与绯乐账号中为此型号保存的配置。" : "本机保存的调音。登录后可同步官网的个人配置。"
         }
     }

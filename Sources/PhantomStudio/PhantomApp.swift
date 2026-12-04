@@ -33,7 +33,7 @@ private struct StudioReopenAction: ViewModifier {
 }
 
 @main struct PhantomApp: App {
-    static let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Feaulle EQhub inform"
+    static let displayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Feaulle EQHub (Fan Edition)"
 
     @NSApplicationDelegateAdaptor(PhantomDelegate.self) private var delegate
     @StateObject private var library = LibraryStore()

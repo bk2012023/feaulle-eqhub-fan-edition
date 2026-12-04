@@ -15,7 +15,7 @@ const version = pkg.devDependencies.electron;
 const runtimeName = 'electron-v' + version + '-win32-x64.zip';
 const checksums = JSON.parse(await readFile(path.join(windowsDir, 'node_modules/electron/checksums.json'), 'utf8'));
 const product = pkg.productName;
-const archiveName = product.replaceAll(' ', '-') + '-' + pkg.version + '-windows-x64.zip';
+const archiveName = pkg.releaseName + '-' + pkg.version + '-windows-x64.zip';
 
 async function checksum(filename) {
     const digest = createHash('sha256');

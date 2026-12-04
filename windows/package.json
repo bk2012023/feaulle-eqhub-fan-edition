@@ -1,8 +1,9 @@
 {
-  "name": "feaulle-eq-inform",
-  "productName": "Feaulle EQhub inform",
+  "releaseName": "Feaulle-EQHub-Fan-Edition",
+  "name": "feaulle-eqhub-fan-edition",
+  "productName": "Feaulle EQHub (Fan Edition)",
   "description": "适用于绯乐耳机的独立 EQ 客户端",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "private": true,
   "main": "main.cjs",
   "scripts": {

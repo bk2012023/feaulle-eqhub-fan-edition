@@ -5,10 +5,11 @@ const { readFile, readdir } = require('node:fs/promises');
 const { api, site, validatePath, readAccount, authenticatedFetch } = require('./service.cjs');
 
 const appName = require('./package.json').productName;
-const legacyName = 'Feaulle EQ Inform';
+const profileName = 'Feaulle EQ Inform';
+const previousProductNames = [profileName, 'Feaulle EQhub inform'];
 // Keep existing Windows drafts, favourites, settings and website sessions after the rename.
 if (process.platform === 'win32' && !app.commandLine.hasSwitch('user-data-dir')) {
-  const profilePath = path.join(app.getPath('appData'), legacyName);
+  const profilePath = path.join(app.getPath('appData'), profileName);
   require('node:fs').mkdirSync(profilePath, {recursive:true});
   app.setPath('userData', profilePath);
   app.setPath('sessionData', profilePath);
@@ -144,12 +145,12 @@ function configureDevices(ses, products) {
 function updatePortableStartupPath() {
   // An old portable copy may have been replaced in place or extracted beside the new one.
   const directory = path.dirname(process.execPath);
-  const oldExe = legacyName + '.exe';
-  const candidates = [path.join(directory, oldExe)];
+  const previousDirectories = [directory];
   if (path.basename(directory).toLowerCase() === appName.toLowerCase()) {
-    candidates.push(path.join(path.dirname(directory), legacyName, oldExe));
+    previousDirectories.push(...previousProductNames.map(name => path.join(path.dirname(directory), name)));
   }
-  for (const oldPath of candidates) {
+  for (const oldPath of previousDirectories.flatMap(folder =>
+    previousProductNames.map(name => path.join(folder, name + '.exe')))) {
     const {launchItems} = app.getLoginItemSettings({path:oldPath});
     const item = launchItems.find(entry => entry.scope === 'user' && entry.name === appId && entry.args.length === 0);
     if (item) {

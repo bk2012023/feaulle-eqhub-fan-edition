@@ -166,7 +166,7 @@ struct ConsoleHero: View {
                 ConsoleActionButton(title: "前往官网调音", symbol: "arrow.up.right.square", primary: true) {
                     openURL(url)
                 }
-                .help("在浏览器打开绯乐声境的解码器调音页")
+                .help("在浏览器打开官方解码器编辑器")
             } else {
                 ApplyPresetButton(feedback: applyFeedback, idleTitle: applyLabel, idleHint: applyHint,
                                   enabled: settings != nil && applyEnabled, busy: busy, action: start)

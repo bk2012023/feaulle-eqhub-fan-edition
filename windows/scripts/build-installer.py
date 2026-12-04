@@ -11,7 +11,7 @@ windows = Path(__file__).resolve().parents[1]
 dist = windows.parent / "dist"
 package = json.loads((windows / "package.json").read_text(encoding="utf-8"))
 name, version = package["productName"], package["version"]
-slug = name.replace(" ", "-")
+slug = package["releaseName"]
 target = dist / f"{slug}-{version}-Windows-x64-Setup.exe"
 compiler = shutil.which("makensis") or shutil.which("makensis.exe")
 if not compiler:
@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as temp:
         lines.append(f'{command} "$INSTDIR\\{relative}"')
     manifest = staging / "uninstall.nsh"
     manifest.write_text("\n".join(lines), encoding="utf-8-sig")
-    output = staging / "setup.exe"
+    output = staging / target.name
     defines = {"PRODUCT": name, "VERSION": version, "PAYLOAD": payload, "MANIFEST": manifest, "OUTPUT": output}
     subprocess.run([compiler, prefix+"V2", *[prefix+f"D{k}={v}" for k, v in defines.items()],
                     str(windows / "scripts" / "installer.nsi")], check=True)

@@ -1,7 +1,6 @@
 Unicode true
 SetCompressor /SOLID lzma
 SetCompressorDictSize 32
-!define LEGACY_NAME "Feaulle EQ Inform"
 !define INSTALL_KEY "Software\Feaulle EQ Inform"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FeaulleEQInform"
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
@@ -26,6 +25,15 @@ VIAddVersionKey "LegalCopyright" "${PRODUCT} contributors"
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "SimpChinese"
 !insertmacro MUI_LANGUAGE "English"
+!macro MigratePreviousName PREVIOUS
+ ${If} $0 == '"$INSTDIR\${PREVIOUS}.exe"'
+ ${OrIf} $0 == "$INSTDIR\${PREVIOUS}.exe"
+   WriteRegStr HKCU "${RUN_KEY}" "${APP_ID}" '"$INSTDIR\${PRODUCT}.exe"'
+ ${EndIf}
+ Delete "$INSTDIR\${PREVIOUS}.exe"
+ Delete "$SMPROGRAMS\${PREVIOUS}.lnk"
+!macroend
+
 Section
  SetShellVarContext current
  SetOutPath "$INSTDIR"
@@ -37,16 +45,12 @@ Section
  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
  WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 
- ; Preserve the user's startup choice when an installation from before the rename is upgraded.
+ ; Preserve the user's startup approval and remove obsolete names from earlier releases.
  SetRegView 64
  ReadRegStr $0 HKCU "${RUN_KEY}" "${APP_ID}"
- ${If} $0 == '"$INSTDIR\${LEGACY_NAME}.exe"'
- ${OrIf} $0 == "$INSTDIR\${LEGACY_NAME}.exe"
-   WriteRegStr HKCU "${RUN_KEY}" "${APP_ID}" '"$INSTDIR\${PRODUCT}.exe"'
- ${EndIf}
+ !insertmacro MigratePreviousName "Feaulle EQ Inform"
+ !insertmacro MigratePreviousName "Feaulle EQhub inform"
  SetRegView lastused
- Delete "$INSTDIR\${LEGACY_NAME}.exe"
- Delete "$SMPROGRAMS\${LEGACY_NAME}.lnk"
 SectionEnd
 Section "Uninstall"
  SetShellVarContext current

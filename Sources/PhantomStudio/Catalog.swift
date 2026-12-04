@@ -241,7 +241,7 @@ private struct ServerResponse<Value: Decodable>: Decodable {
 
     func value() throws -> Value {
         guard code == 200, let data else {
-            throw CatalogError.server(error ?? msg ?? "暂时无法读取绯乐声境。")
+            throw CatalogError.server(error ?? msg ?? "暂时无法读取官网数据。")
         }
         return data
     }
@@ -490,7 +490,7 @@ enum PhantomCatalog {
             if let error = try? JSONDecoder().decode([String: String].self, from: data), let message = error["error"] {
                 throw CatalogError.server(message)
             }
-            throw CatalogError.server("暂时无法连接绯乐声境，请稍后重试。")
+            throw CatalogError.server("暂时无法连接官方 EQ 服务，请稍后重试。")
         }
         return data
     }

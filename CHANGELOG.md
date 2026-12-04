@@ -1,5 +1,11 @@
 # 版本记录
 
+## 1.0.7 · 2026-12-04
+
+- 项目更名为 Feaulle EQHub (Fan Edition)。应用、安装包、开始菜单和项目文档使用新名称。
+- 升级后可继续使用已有调音、收藏和外观设置。Windows 安装版会迁移两个旧名称的快捷方式和已启用的自启动项。
+- GitHub 仓库迁至 [bk2012023/feaulle-eqhub-fan-edition](https://github.com/bk2012023/feaulle-eqhub-fan-edition)，首页补充官方服务与 USB 写入说明。
+
 ## 1.0.6 · 2026-12-04
 
 - macOS 应用、Windows 程序与两端安装包统一使用 Feaulle EQhub inform。本机调音、收藏和设置沿用已有数据。

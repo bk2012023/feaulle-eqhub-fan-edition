@@ -1,14 +1,16 @@
-<h1 align="center"><img src="docs/media/overview.jpg" alt="Feaulle EQhub inform — 在 macOS 和 Windows 上选预设、调 EQ，把设置写入耳机。" width="100%"></h1>
+<h1 align="center"><img src="docs/media/overview.jpg" alt="Feaulle EQHub (Fan Edition) — 在 macOS 和 Windows 上选预设、调 EQ，把设置写入耳机。" width="100%"></h1>
 
-<p align="center"><strong>为绯乐 USB 耳机调音的非官方桌面客户端</strong></p>
+<p align="center"><strong>社区独立维护的非官方绯乐耳机调音客户端</strong></p>
 
-<p align="center"><a href="https://github.com/bk2012023/feaulle-eq-inform/releases/download/v1.0.6/Feaulle-EQhub-inform-1.0.6-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eq-inform/releases/download/v1.0.6/Feaulle-EQhub-inform-1.0.6-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eq-inform/releases/tag/v1.0.6">v1.0.6 发行文件</a> · <a href="https://github.com/bk2012023/feaulle-eq-inform/blob/main/LICENSE">MIT 许可</a></p>
+<p align="center"><a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.7/Feaulle-EQHub-Fan-Edition-1.0.7-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.7/Feaulle-EQHub-Fan-Edition-1.0.7-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.7">v1.0.7 发行文件</a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/blob/main/LICENSE">MIT 许可</a></p>
 
 ## 为什么做这个工具
 
-找到一套喜欢的预设，有时只想再改一点低频。用 **Feaulle EQhub inform**，可以把原作留在预设库，另存一份自己的调音。接上耳机后，原作和副本都可以选来写入。[绯乐官网](https://www.feaulle.com/) · [官方 EQ 网页](https://eqhub.feaulle.com/)
+找到一套喜欢的预设，有时只想再改一点低频。用 **Feaulle EQHub (Fan Edition)**，可以把原作留在预设库，另存一份自己的调音。接上耳机后，原作和副本都可以选来写入。[绯乐官网](https://www.feaulle.com/) · [官方 EQ 网页](https://eqhub.feaulle.com/)
 
 ## 核心特性
+
+Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发。你可以在 macOS 或 Windows 上浏览官方精调和社区预设，登录绯乐账号后同步个人配置，也可以把喜欢的预设另存一份，在本机微调。应用到耳机时，客户端通过官方接口获取写入指令，再通过 USB HID 将 EQ 写入支持的耳机，并根据耳机返回的回执确认结果。
 
 - **预设与收藏**　按设备浏览官方精调和社区作品，按名称、作者或标签搜索。点卡片上的星标收藏，下次用「只看收藏」找回。
 - **曲线与参数**　查看均衡曲线、各频段设置和作者说明。在曲线上移动指针，可读取对应频率的数值。
@@ -55,7 +57,7 @@
 
 ## 快速开始
 
-1. **安装客户端。** macOS 14 及以上的 Apple Silicon 电脑使用 DMG，打开后将应用拖入「应用程序」。Windows 10 / 11 x64 可运行安装程序，或把[便携版 ZIP](https://github.com/bk2012023/feaulle-eq-inform/releases/download/v1.0.6/Feaulle-EQhub-inform-1.0.6-windows-x64.zip)完整解压后运行。
+1. **安装客户端。** macOS 14 及以上的 Apple Silicon 电脑使用 DMG，打开后将应用拖入「应用程序」。Windows 10 / 11 x64 可运行安装程序，或把[便携版 ZIP](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.7/Feaulle-EQHub-Fan-Edition-1.0.7-windows-x64.zip)完整解压后运行。
 2. **选预设。** 初次打开默认为深色。在右上角选型号，到「预设库」点选作品。想看参数时点「曲线与参数」，想改一份时点「微调副本」。
 3. **试听。** 耳机用户接好 USB 后点「应用到耳机」并确认，看到本次写入的绿点后播放熟悉的音乐。幻 MAGIC 用户在客户端选好作品后，点「前往官网调音」。
 
@@ -68,7 +70,7 @@
 
 **可以调整外观和自启动吗？** 在设置中可选深色、浅色或跟随系统，也可开启「登录时自动启动」。
 
-**为什么两端的安装包大小差很多？** macOS 版直接使用系统自带的 SwiftUI 和 WebKit。Windows 版随 Electron 一起分发 Chromium 和 Node.js，这部分占了安装包的大头。需要核对下载文件时，可使用这版的 [SHA-256 校验清单](https://github.com/bk2012023/feaulle-eq-inform/releases/download/v1.0.6/SHA256SUMS.txt)。
+**为什么两端的安装包大小差很多？** macOS 版直接使用系统自带的 SwiftUI 和 WebKit。Windows 版随 Electron 一起分发 Chromium 和 Node.js，这部分占了安装包的大头。需要核对下载文件时，可使用这版的 [SHA-256 校验清单](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.7/SHA256SUMS.txt)。
 
 </details>
 
@@ -80,7 +82,7 @@
 
 ## 免责声明
 
-本项目由 [bk2012023](https://github.com/bk2012023) 独立维护，是社区开发的非官方客户端。原创代码和文档采用 MIT 许可。绯乐品牌、产品摄影和预设作品归各自权利人所有。[素材署名](https://github.com/bk2012023/feaulle-eq-inform/blob/main/THIRD_PARTY_NOTICES.md) · [反馈问题](https://github.com/bk2012023/feaulle-eq-inform/issues)
+本项目由 [bk2012023](https://github.com/bk2012023) 独立维护，是社区开发的非官方客户端。原创代码和文档采用 MIT 许可。绯乐品牌、产品摄影和预设作品归各自权利人所有。[素材署名](https://github.com/bk2012023/feaulle-eqhub-fan-edition/blob/main/THIRD_PARTY_NOTICES.md) · [反馈问题](https://github.com/bk2012023/feaulle-eqhub-fan-edition/issues)
 
 ## 支持维护者
 
