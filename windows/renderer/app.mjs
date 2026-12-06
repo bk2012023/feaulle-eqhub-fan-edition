@@ -529,6 +529,8 @@ async function init(){
   renderTheme();
   themeQuery.addEventListener('change',renderTheme);
   $('mark').src=asset('Feaulle-mark.svg');
+  const version = await bridge.getVersion();
+  for (const label of document.querySelectorAll('.client-version')) label.textContent = '版本 ' + version;
   lib=await createLibrary();
   const preferred=Number(getPref('device','6'));
   productID=lib.availableProducts.find(p=>p.id===preferred)?.id??lib.availableProducts.find(p=>p.id===6)?.id??lib.availableProducts[0]?.id??6;

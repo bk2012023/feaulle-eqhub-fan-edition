@@ -90,6 +90,7 @@ struct StudioView: View {
             VStack(spacing: 0) {
                 ConsoleTopBar(selected: currentTab, library: library, onSelect: selectTab,
                               onTools: { showTools = true })
+                    .zIndex(1)
                 ZStack {
                     workspace(in: window.size)
                         .opacity(showingGuide ? 0 : 1)

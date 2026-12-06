@@ -66,6 +66,8 @@ struct ConsoleHero: View {
             .background {
                 GeometryReader { geo in backdrop(width: geo.size.width, height: geo.size.height) }
                     .clipped()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
     }
 

@@ -64,6 +64,16 @@ private struct StudioReopenAction: ViewModifier {
     }
 }
 
+struct ClientVersionLabel: View {
+    var body: some View {
+        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+            Text(verbatim: "版本 " + version)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
 extension Notification.Name {
     static let syncSounds = Notification.Name("phantom.sync-sounds")
     static let newSound = Notification.Name("phantom.new-sound")

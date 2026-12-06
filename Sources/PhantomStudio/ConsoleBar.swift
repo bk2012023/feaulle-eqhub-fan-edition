@@ -29,20 +29,27 @@ struct ConsoleTopBar: View {
     private var settle: Animation? { reduceMotion ? nil : .spring(duration: 0.32, bounce: 0.16) }
 
     var body: some View {
-        ZStack(alignment: .trailing) {
-            selector.frame(maxWidth: .infinity, maxHeight: .infinity)
-            ConsoleGlassGroup {
+        HStack(spacing: 0) {
+            dragSpace.frame(maxWidth: .infinity)
+            selector.fixedSize()
+            HStack(spacing: 0) {
+                dragSpace
                 HStack(spacing: 8) {
                     modelMenu
                     tool("设置", symbol: "gearshape", item: .tools, action: onTools)
                         .keyboardShortcut(",", modifiers: .command)
                         .help("设置（⌘,）")
                 }
+                .fixedSize()
+                dragSpace.frame(width: 24)
             }
-            .padding(.trailing, 24)
+            .frame(maxWidth: .infinity)
         }
         .frame(height: Self.height)
-        .background { TitlebarDragArea().accessibilityHidden(true) }
+    }
+
+    private var dragSpace: some View {
+        TitlebarDragArea().accessibilityHidden(true)
     }
 
     private var modelMenu: some View {
@@ -107,13 +114,8 @@ struct ConsoleTopBar: View {
             }
         }
         .overlay { Capsule().strokeBorder(colors.line, lineWidth: 0.7).allowsHitTesting(false) }
-        .overlay {
-            // Pointer input can start anywhere on the track. The buttons remain the
-            // native targets for VoiceOver, keyboard shortcuts and keyboard focus.
-            Capsule().fill(.clear).contentShape(Capsule())
-                .gesture(slide)
-                .accessibilityHidden(true)
-        }
+        .contentShape(Capsule())
+        .highPriorityGesture(slide)
         .animation(settle, value: selected)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("主导航")
@@ -151,7 +153,7 @@ struct ConsoleTopBar: View {
     }
 
     private var slide: some Gesture {
-        DragGesture(minimumDistance: 0)
+        DragGesture(minimumDistance: 4)
             .updating($tracking) { _, active, _ in active = true }
             .onChanged { event in
                 guard abs(event.translation.width) >= 3 else { return }
@@ -159,11 +161,9 @@ struct ConsoleTopBar: View {
             }
             .onEnded { event in
                 let cancelled = event.location.y < -18 || event.location.y > segmentHeight + 2 * inset + 18
-                let isTap = abs(event.translation.width) < 3
                 let remaining = (event.predictedEndTranslation.width - event.translation.width) * 0.35
                 let momentum = min(segmentWidth * 0.2, max(-segmentWidth * 0.2, remaining))
-                let destination = isTap ? tabAtPointer(event.location.x)
-                    : nearestTab(to: trackedPosition(for: event) + momentum)
+                let destination = nearestTab(to: trackedPosition(for: event) + momentum)
                 withAnimation(settle) {
                     dragPosition = nil
                     if !cancelled, destination != selected {
@@ -183,7 +183,7 @@ struct ConsoleTopBar: View {
             .font(.system(size: 13, weight: highlighted ? .semibold : .medium))
             .foregroundStyle(highlighted ? colors.text : colors.subtle)
             .frame(width: segmentWidth, height: segmentHeight)
-            .contentShape(Capsule())
+            .contentShape(Rectangle())
         }
         .buttonStyle(ConsoleButtonFeedback(shape: Capsule()))
         .focused($focused, equals: .tab(tab))
@@ -222,7 +222,7 @@ struct ConsoleTopBar: View {
         .focusEffectDisabled()
         .overlay {
             if focused == item {
-                Circle().inset(by: -3).strokeBorder(colors.accent, lineWidth: 2)
+                Circle().inset(by: 1).strokeBorder(colors.accent, lineWidth: 2)
                     .allowsHitTesting(false)
             }
         }

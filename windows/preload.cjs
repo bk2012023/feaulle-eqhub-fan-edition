@@ -11,6 +11,7 @@ function invoke(name) {
 contextBridge.exposeInMainWorld('studio', {
   windowOverlay: process.platform === 'win32',
   setWindowTone: invoke('setWindowTone'),
+  getVersion: invoke('getVersion'),
   resources: invoke('resources'),
   deviceIdentity: invoke('deviceIdentity'),
   publicRequest: invoke('publicRequest'),

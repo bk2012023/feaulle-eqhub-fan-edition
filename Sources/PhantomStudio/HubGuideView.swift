@@ -11,6 +11,7 @@ struct HubGuideView: View {
                     Text("软件说明")
                         .font(.system(size: 30, weight: .bold))
                         .accessibilityAddTraits(.isHeader)
+                    ClientVersionLabel()
                     Text("\(PhantomApp.displayName) 是独立开发的非官方 macOS 客户端。预设库收录绯乐官方精调与社区作者分享的作品。")
                         .font(.callout)
                         .foregroundStyle(palette.subtle)

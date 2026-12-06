@@ -177,6 +177,7 @@ async function launch() {
   });
   const products = JSON.parse(await readFile(path.join(assetRoot,'feaulle-products.json'),'utf8'));
   configureDevices(session.defaultSession, products);
+  handle('getVersion', () => app.getVersion());
   handle('deviceIdentity', createIdentityReader(products));
   handle('resources', async name => {
     if (typeof name !== 'string' || !name.endsWith('.json') || !assets.has(name)) throw new Error('无此内置资料。');

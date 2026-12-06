@@ -109,7 +109,11 @@ struct ConsoleSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Text("\(PhantomApp.displayName) 设置").font(.title2.bold()); Spacer()
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("\(PhantomApp.displayName) 设置").font(.title2.bold())
+                    ClientVersionLabel()
+                }
+                Spacer()
                 Button("完成") { dismiss() }.keyboardShortcut(.cancelAction)
             }
             VStack(alignment: .leading, spacing: 12) {
