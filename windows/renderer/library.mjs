@@ -1,4 +1,6 @@
 // The renderer only receives public JSON and account-scoped API results from the desktop bridge.
+import { filterGain } from './eq-settings.mjs';
+
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const remoteID = /^(?:0|[1-9]\d*)$/;
 const types = new Set(['peak', 'lowshelf', 'highshelf', 'lowpass', 'highpass']);
@@ -19,14 +21,14 @@ function settingsFrom(preamp, bands) {
     }
     return {preamp, bands};
 }
-function publishedSettings(raw) {
+export function publishedSettings(raw) {
     return settingsFrom(raw.overall_gain, raw.filter_configs?.map(b => ({
         type: b.filter_type_name, frequency: b.frequency, gain: b.gain, q: b.q_value
     })));
 }
 function basicSettings(raw, autoGain) {
     const bands = raw.presets?.map(b => ({type: b.filter_type_name ?? 'peak', frequency: b.freq, gain: b.gain, q: b.q}));
-    const highest = bands?.reduce((max, b) => Math.max(max, b.gain), 0);
+    const highest = bands?.reduce((max, b) => Math.max(max, filterGain(b)), 0);
     const preamp = autoGain ? -Math.ceil(highest) : 0;
     requireValue(Math.abs(preamp) <= 50, unavailable);
     return settingsFrom(preamp, bands);
@@ -73,8 +75,8 @@ function applyDetail(item, detail) {
     item.downloads ??= detail.stats?.downloads ?? null;
     item.updatedAt = [item.updatedAt,detail.updated_at].filter(Boolean).sort().at(-1) ?? null;
     if (item.price > 0) { item.settings = null; return; }
-    if (item.listingRevision && (detail.updated_at ?? '') < item.listingRevision) return;
-    if (item.detailRevision && (detail.updated_at ?? '') < item.detailRevision) return;
+    if (item.updatedAt && (detail.updated_at ?? '') < item.updatedAt) return;
+    if (detail.updated_at && detail.updated_at > (item.detailRevision ?? '')) item.settings = null;
     try {
         item.settings = publishedSettings(detail);
         item.detailRevision = detail.updated_at ?? null;
@@ -121,11 +123,14 @@ export async function createLibrary(api = window.studio, storage = localStorage)
     const products = rawProducts.map(productInfo).sort(productSort);
     const games = new Map(rawGames.map(g => [g.name,g]));
     const listings = new Map(), pending = new Map();
+    const syncedAt = new Map();
     const counts = read('counts', {});
     const productByID = new Map(products.map(p => [p.id,p]));
     await Promise.all(products.map(async p => {
-        const saved = read('catalog.' + p.id, null);
+        const snapshotCache = read('catalog.' + p.id, null);
+        const saved = Array.isArray(snapshotCache) ? snapshotCache : snapshotCache?.rows;
         if (Array.isArray(saved) && saved.every(row => row.productID === p.id && row.source === 'preset' && uuid.test(row.id))) {
+            if (Number.isFinite(snapshotCache.syncedAt)) syncedAt.set(p.id,snapshotCache.syncedAt);
             listings.set(p.id,saved); counts[p.id] ??= saved.length; return;
         }
         const snapshot = await api.resources(p.id === 6 ? 'phantom-catalog.json' : 'catalog-' + p.id + '.json');
@@ -149,12 +154,13 @@ export async function createLibrary(api = window.studio, storage = localStorage)
     };
     const personalIndex = (subject,version) => collectPages(page => readPrivate(subject,version,'/frontend/personal/eq-configs?page='+page+'&page_size=10'));
     const searchPath = (id,page,size) => '/frontend/home/search/scene?type=all&product_ids='+id+'&page_size='+size+'&page='+page;
-    const storeListing = id => cache('catalog.'+id,listings.get(id));
+    const storeListing = id => persist('catalog.'+id,{rows:listings.get(id),syncedAt:syncedAt.get(id)});
     const storePersonal = () => { if (account) cache('account.'+account,personalRows); };
     const productFor = id => { const p = productByID.get(id); requireValue(p,mismatch); return p; };
     const lib = {
         products,
         get availableProducts() { return products.filter(p => counts[p.id] > 0); },
+        syncedAt: id => syncedAt.get(id),
         presets: id => listings.get(id) ?? [],
         drafts: id => drafts.filter(item => item.productID === id),
         personal: id => personalRows.filter(item => item.productID === id),
@@ -180,14 +186,16 @@ export async function createLibrary(api = window.studio, storage = localStorage)
                 try { raw = await pages(); } catch (err) { if (err.message !== changed) throw err; raw = await pages(); }
                 const old = new Map(lib.presets(id).map(item => [item.id,item]));
                 const rows = raw.map(item => catalogItem(item,product,games,old.get(item.id)));
-                const work = rows.filter(row => !row.isOfficial && (!row.listingRevision || row.downloads == null)
+                const work = rows.filter(row => ((!row.price || !row.isOfficial) && !row.listingRevision) || (!row.isOfficial && row.downloads == null)
                     || row.price === 0 && !row.settings);
                 await limited(work,async row => {
                     try { applyDetail(row,await api.publicRequest('/frontend/eqs/'+row.id)); }
                     catch { if (old.get(row.id)?.price > 0 && row.price === 0) { row.price = old.get(row.id).price; row.settings = null; } }
                 });
-                listings.set(id,rows); counts[id] = rows.length;
-                storeListing(id); cache('counts',counts);
+                const timestamp = Date.now();
+                persist('catalog.'+id,{rows,syncedAt:timestamp});
+                listings.set(id,rows); syncedAt.set(id,timestamp); counts[id] = rows.length;
+                cache('counts',counts);
                 return rows;
             })().finally(() => pending.delete(id));
             pending.set(id,promise); return promise;
@@ -199,8 +207,10 @@ export async function createLibrary(api = window.studio, storage = localStorage)
             requireValue(!live.price,'请在绯乐官网确认此作品的获取权限。');
             if (live.settings) return live.settings;
             requireValue(live.source === 'preset',unavailable);
-            applyDetail(live,await api.publicRequest('/frontend/eqs/'+live.id));
-            storeListing(live.productID);
+            const detail = await api.publicRequest('/frontend/eqs/'+live.id);
+            requireValue(lib.presets(live.productID).includes(live),'配置已更新，请重新选择。');
+            applyDetail(live,detail);
+            try { storeListing(live.productID); } catch { /* Keep the loaded detail available in memory. */ }
             requireValue(!live.price && live.settings,live.price ? '请在绯乐官网确认此作品的获取权限。' : unavailable);
             return live.settings;
         },

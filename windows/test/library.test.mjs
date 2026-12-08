@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createLibrary} from '../renderer/library.mjs';
+import {sameSettings} from '../renderer/eq-settings.mjs';
 import {curveValues} from '../renderer/editor.mjs';
 
 const resources = async name => JSON.parse(await readFile(new URL('../../Sources/PhantomStudio/Resources/'+name,import.meta.url)));
@@ -111,4 +112,30 @@ test('chart response matches flat preamp, narrow boosts and low-pass slope',()=>
     assert.deepEqual(curveValues({preamp:-2,bands:[{...band,gain:0}]},3),[-2,-2,-2]);
     const pass=curveValues({preamp:0,bands:[{...band,type:'lowpass',q:5}]},3);
     assert.ok(pass[0]>pass[2]+30);
+});
+
+test('same-ID updates replace the disk snapshot; offline startup keeps the last successful date and parameters',async()=>{
+    let gain=2, offline=false;
+    const local=storage();
+    const api={resources,publicRequest:async path=>{
+        if(offline)throw new Error('offline');
+        if(path.includes('/frontend/eqs/'))return {...raw(id1),...intro(),overall_gain:gain};
+        return page([raw(id1,{is_official:true})]);
+    }};
+    let lib=await createLibrary(api,local);
+    await lib.sync(6);
+    const written=lib.presets(6)[0].settings;
+    assert.ok(sameSettings(written,structuredClone(written)));
+    gain=3;
+    await lib.sync(6);
+    assert.equal(sameSettings(lib.presets(6)[0].settings,written),false);
+    assert.equal(sameSettings(null,written),false);
+    const stamp=lib.syncedAt(6);
+    assert.ok(Number.isFinite(stamp));
+    offline=true;
+    lib=await createLibrary(api,local);
+    await assert.rejects(lib.sync(6),/offline/);
+    assert.equal(lib.syncedAt(6),stamp);
+    assert.equal((await lib.loadSettings(lib.presets(6)[0])).preamp,3);
+    assert.equal(lib.presets(6).length,1);
 });

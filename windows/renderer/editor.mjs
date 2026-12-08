@@ -1,6 +1,7 @@
+import { usesGain } from './eq-settings.mjs';
+
 const filterTitles = {peak:'峰值', lowshelf:'低架', highshelf:'高架', lowpass:'低通', highpass:'高通'};
 const svgNS = 'http://www.w3.org/2000/svg';
-const usesGain = type => type !== 'lowpass' && type !== 'highpass';
 const hzAt = t => 20 * 1000 ** t;
 const hzLabel = f => f >= 1000 ? +(f/1000).toFixed(2)+'k' : Math.round(f).toString();
 

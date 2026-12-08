@@ -1,3 +1,4 @@
+import { sameSettings } from './eq-settings.mjs';
 import {createLibrary} from './library.mjs';
 import {openEditor, openParameters, curveValues} from './editor.mjs';
 import {createDeviceController} from './device.mjs';
@@ -187,18 +188,11 @@ function fitTags(){
 function stat(symbol,value,title){
   const s=el('span','stat');s.append(icon(symbol),value);s.title=title;s.setAttribute('aria-label',title);return s;
 }
-function matchesWrittenSettings(item, record) {
-  if (item.source === 'preset') return true;
-  const current = settingsOf(item), written = record.settings;
-  return current && written && current.preamp === written.preamp
-    && current.bands.length === written.bands.length
-    && current.bands.every((band, idx) => ['type','frequency','gain','q'].every(k => band[k] === written.bands[idx][k]));
-}
 function applyBadge(c,i){
   c.querySelector('.write-badge')?.remove();
   const {confirmed,lastWrite,connectedProductID}=currentState();
   const rec=confirmed||lastWrite;
-  if(rec && connectedProductID===i.productID && rec.productID===i.productID && rec.selectionKey===itemKey(i) && matchesWrittenSettings(i,rec)){
+  if(rec && connectedProductID===i.productID && rec.productID===i.productID && rec.selectionKey===itemKey(i) && sameSettings(settingsOf(i),rec.settings)){
     const badge=el('span','write-badge');badge.append(icon(confirmed?'check':'clock'),confirmed?'已应用':'上次写入');c.append(badge);
   }
 }
@@ -289,7 +283,7 @@ function loadSettings(item){
 }
 async function loadSelected(item){
   settingsError='';renderHero();
-  try{await loadSettings(item);const card=[...$('grid').children].find(c=>c.dataset.key===itemKey(item));if(card && item===focusItem)card.querySelector('.plot').replaceChildren(chart(settingsOf(item),true));}
+  try{await loadSettings(item);const card=[...$('grid').children].find(c=>c.dataset.key===itemKey(item));if(card && item===focusItem){card.querySelector('.plot').replaceChildren(chart(settingsOf(item),true));applyBadge(card.querySelector('.cover'),item);}}
   catch(err){if(item===focusItem)settingsError=err.message;}
   finally{if(item===focusItem){renderHero();}}
 }
@@ -318,7 +312,7 @@ function renderHero(){
     if(url)row.append(action(isDecoder()?'前往官网调音':'在官网查看','external',()=>bridge.openExternal(url),'btn primary'));
   }else{
     const d=currentState(),mismatch=d.connectedProductID!=null&&d.connectedProductID!==i.productID;
-    const fb=feedback?.signature===focusSignature?feedback:null;
+    const fb=feedback?.signature===focusSignature && sameSettings(settingsOf(i),feedback.settings)?feedback:null;
     const button=action(fb?.label || (mismatch?'型号不匹配':'应用到耳机'),fb?.icon || 'headphones',()=>applyItem(i),'btn primary');
     button.id='apply';button.disabled=writing||!!d.busy||mismatch||!settingsOf(i);
     button.title=fb?.detail || (mismatch?'当前连接的耳机与预设型号不同':settingsError||'确认后写入连接的耳机');button.setAttribute('aria-live','polite');
@@ -368,13 +362,13 @@ async function removeItem(i){
     notify(remote?'已从官网删除「'+i.title+'」':'已删除「'+i.title+'」');
   }finally{deleting=false;renderList();renderHero();}
 }
-function setFeedback(signature,label,detail='',symbol='headphones'){
-  feedback={signature,label,detail,icon:symbol};renderHero();
+function setFeedback(signature,settings,label,detail='',symbol='headphones'){
+  feedback={signature,settings,label,detail,icon:symbol};renderHero();
 }
 async function applyItem(i){
   if(writing||currentState().busy)return;
   const signature=focusSignature,target=itemKey(i),p=product();
-  const validSelection=()=>productID===p.id&&itemKey(focusItem)===target;
+  const validSelection=()=>productID===p.id&&itemKey(focusItem)===target&&sameSettings(settingsOf(focusItem),settings);
   const settings=settingsOf(i);if(!settings)return;
   writing=true;clearTimeout(feedbackTimer);
   try{
@@ -392,12 +386,12 @@ async function applyItem(i){
     if(!await ask('应用到「'+p.displayName+'」？','「'+i.title+'」将替换耳机中的当前 EQ。','确认应用'))return;
     if(!validSelection()||currentState().connectionID!==connectionID)throw new Error('设备或预设已改变，请重新确认。');
     if(who!==await bridge.account())throw new Error('绯乐账号已改变，请重新确认。');
-    setFeedback(signature,'检查连接…');
+    setFeedback(signature,settings,'检查连接…');
     await controller.apply({productID:p.id,title:i.title,selectionKey:target,connectionID,settings,
-      ...(i.source==='preset'?{presetID:i.id}:{})},progress=>setFeedback(signature,progress));
-    setFeedback(signature,'已应用到耳机','已收到耳机确认。','check');
+      ...(i.source==='preset'?{presetID:i.id}:{})},progress=>setFeedback(signature,settings,progress));
+    setFeedback(signature,settings,'已应用到耳机','已收到耳机确认。','check');
     feedbackTimer=setTimeout(()=>{if(feedback?.signature===signature){feedback=null;renderHero();}},4500);
-  }catch(err){setFeedback(signature,err.unconfirmed?'结果待确认':'重试应用',err.message,'warning');}
+  }catch(err){setFeedback(signature,settings,err.unconfirmed?'结果待确认':'重试应用',err.message,'warning');}
   finally{writing=false;renderHero();renderDeviceState();}
 }
 function renderDeviceState(){
@@ -468,8 +462,13 @@ async function syncCatalog(id){
   const token=++catalogRequest;
   try{
     await lib.sync(id);
-    if(token===catalogRequest && id===productID){syncMessage='预设同步于 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});renderList();}
-  }catch(err){if(token===catalogRequest)syncMessage='预设同步失败 · '+err.message;}
+    if(token===catalogRequest && id===productID){syncMessage='上次同步 '+new Date(lib.syncedAt(id)).toLocaleString('zh-CN');renderList();}
+  }catch(err){
+    if(token===catalogRequest && id===productID){
+      const saved=lib.syncedAt(id);
+      syncMessage=saved?'同步未完成 · 使用本机资料 '+new Date(saved).toLocaleString('zh-CN'):'预设同步失败 · '+err.message;
+    }
+  }
   refreshSettings();
 }
 async function syncPersonal(){

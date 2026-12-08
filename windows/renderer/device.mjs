@@ -1,5 +1,8 @@
 // Feaulle supplies the codec, model verification and acknowledgement decoder.
 // WebHID takes the report ID separately from the report data on Windows.
+import { publishedSettings } from './library.mjs';
+import { filterGain, sameSettings } from './eq-settings.mjs';
+
 const outputID = 0x54;
 const historyKey = 'feaulle.confirmed-writes.v1';
 const types = ['peak', 'lowshelf', 'highshelf', 'lowpass', 'highpass'];
@@ -103,13 +106,13 @@ export function effectiveOverallGain(settings, limits) {
     const {eq_gain_min:low, eq_gain_max:high} = limits;
     if (limits.product_type !== 'headphone' || !Array.isArray(limits.filter_configs) ||
         settings.bands.length !== limits.filter_configs.length || !Number.isFinite(low) || !Number.isFinite(high) ||
-        low > high || settings.bands.some(band => band.gain < low || band.gain > high)) {
+        low > high || settings.bands.some(band => filterGain(band) < low || filterGain(band) > high)) {
         throw issue('当前设备允许的频段数量或增益范围有变化，请重新核对。');
     }
     const {min_db:min, max_db:max, step_db:step} = limits.gain_protocol ?? {min_db:-50,max_db:50,step_db:1};
     if (![min,max,step].every(Number.isInteger) || min >= max || step <= 0) throw issue('设备的整体增益协议无效。');
     const automatic = limits.gain_settings?.auto_gain_enabled === true;
-    const boost = Math.max(0, ...settings.bands.map(band => band.gain));
+    const boost = Math.max(0, ...settings.bands.map(filterGain));
     const gain = automatic ? (boost ? min + Math.floor((-Math.ceil(boost) - min) / step) * step : 0) : settings.preamp;
     if (!Number.isInteger(gain) || gain < min || gain > max || (gain - min) % step !== 0 ||
         (!automatic && (gain < low || gain > high))) throw issue('整体增益超出设备允许的范围或步长。');
@@ -156,6 +159,7 @@ export function createDeviceController({products, bridge = window.studio, onChan
     }
     function invalidate() {
         generation++;
+        identification = null;
         abort.abort(issue('耳机连接已变化，请重新确认。'));
         abort = new AbortController();
         device = model = null;
@@ -259,7 +263,12 @@ export function createDeviceController({products, bridge = window.studio, onChan
     async function refresh() {
         await scan();
         if (device && !model && !busy && !disposed) {
-            if (!identification) identification = identify().catch(() => {}).finally(() => { identification = null; });
+            if (!identification) {
+                const id = generation;
+                identification = identify().catch(() => {}).finally(() => {
+                    if (generation === id) identification = null;
+                });
+            }
             await identification;
         }
         return state;
@@ -299,12 +308,15 @@ export function createDeviceController({products, bridge = window.studio, onChan
             if (!['string','number'].includes(typeof detail.price) || !String(detail.price).trim() || Number(detail.price) !== 0) {
                 throw issue('这套作品涉及付费权限，请在绯乐官网查看。');
             }
+            if (!sameSettings(publishedSettings(detail), choice.settings)) {
+                throw issue('官网预设参数已更新，请重新同步并确认。');
+            }
             const data = await call(account,'/frontend/eqs/download',{eq_id:presetID});
             return [protocolBytes(data.encode_data), detail.product.hid_report_id ?? outputID];
         }
         const limits = await call(account,'/eq/tuning/preload',{target_device_id:choice.productID},context);
         const gain = effectiveOverallGain(choice.settings,limits);
-        const bands = choice.settings.bands.map(b => ({type:types.indexOf(b.type),freq:b.frequency,gain:b.gain,q:b.q}));
+        const bands = choice.settings.bands.map(b => ({type:types.indexOf(b.type),freq:b.frequency,gain:filterGain(b),q:b.q}));
         const data = await call(account,'/eq/tuning/encode',{cmd:1,product_id:choice.productID,overall_gain:gain,eq_bands:bands},context);
         const frame = protocolBytes(data.hex_data);
         if (frame[4] !== 2 + 6 * bands.length) throw issue('官网返回的频段数量与待应用的配置不符。');
@@ -376,6 +388,7 @@ export function createDeviceController({products, bridge = window.studio, onChan
         } finally {
             if (writeReceipt && receipt === writeReceipt && !writeReceipt.record) receipt = null;
             busy = false; publish();
+            if (device && !model && !disposed) refresh().catch(() => {});
         }
     }
     publish();

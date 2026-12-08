@@ -9,6 +9,7 @@ const query = 'aaff01030088', write = 'aaff010108000000000000000000';
 const settings = {preamp:0,bands:[{type:'peak',gain:1.2,q:1.4,frequency:63}]};
 const limits = {product_type:'headphone',eq_gain_min:-10,eq_gain_max:10,filter_configs:[{}],
     gain_settings:{auto_gain_enabled:true},gain_protocol:{min_db:-9,max_db:9,step_db:2}};
+const publicParams = {overall_gain:0,filter_configs:[{filter_type_name:"peak",frequency:63,gain:1.2,q_value:1.4}]};
 const report = (reportId, count=56) => ({reportId,items:[{reportSize:8,reportCount:count}]});
 
 class Headphone extends EventTarget {
@@ -67,7 +68,7 @@ function rig(options={}) {
             return {cmd:1,result:{code:0}};
         }
         if(path==='/eq/tuning/preload') return limits;
-        if(path==='/frontend/eqs/'+uuid) return {id:uuid,price:'0.00',product:{id:6}};
+        if(path==='/frontend/eqs/'+uuid) return {id:uuid,price:'0.00',product:{id:6},...publicParams};
         if(path==='/frontend/eqs/download') return {encode_data:write};
         assert.fail(path);
     }};
@@ -93,7 +94,7 @@ test('WebHID readback uses the numbered input report and a separate output repor
 });
 test('public preset rechecks identity and free price, including on a stale cached work',async()=>{
     for(const price of [0,'1.00',null,'']) {
-        const {controller,choice,target,calls}=rig({custom:r=>r.path==='/frontend/eqs/'+uuid?{id:uuid,product:{id:6},price}:undefined});
+        const {controller,choice,target,calls}=rig({custom:r=>r.path==='/frontend/eqs/'+uuid?{id:uuid,product:{id:6},price,...publicParams}:undefined});
         await controller.start();
         const apply=controller.apply({...choice(),selectionKey:'online:'+uuid,presetID:uuid});
         if(price===0) { await apply; assert.deepEqual(target.sent,[3,1]); }
@@ -258,4 +259,47 @@ test('server rejection after a verified reconnect never restores an unverified w
     verify.resolve({cmd:1,result:{code:9}});
     await assert.rejects(applying,/状态码/);
     assert.equal(controller.state.confirmed,null); assert.equal(controller.state.lastWrite,null);
+});
+
+test('pass filters ignore leftover gain for both the encoder and automatic headroom',async()=>{
+    for (const type of ['lowpass','highpass']) {
+        const {controller,choice,calls}=rig({custom:r=>r.path.endsWith('/preload')
+            ? {...limits,gain_protocol:{min_db:-10,max_db:10,step_db:1}} : undefined});
+        await controller.start();
+        await controller.apply({...choice(),settings:{preamp:0,bands:[{type,frequency:1000,q:1,gain:16}]}});
+        const payload=calls.find(r=>r.body?.cmd===1).body;
+        assert.equal(payload.overall_gain,0);
+        assert.equal(payload.eq_bands[0].gain,0);
+    }
+});
+
+test('swapping unidentified devices starts the new query while the old query is pending', async()=>{
+    const first=Object.assign(new Headphone(),{productName:'USB Headset'});
+    const second=Object.assign(new Headphone(),{productName:'USB Headset'});
+    const entered=deferred(), release=deferred();
+    let firstRead=true;
+    const {controller,hid}=rig({target:first,custom:async r=>{
+        if (firstRead && r.body?.cmd===3) {
+            firstRead=false; entered.resolve(); await release.promise;
+        }
+    }});
+    const initial=controller.start();
+    await entered.promise;
+    hid.unplug(first); hid.plug(second);
+    try {
+        for(let i=0;i<50 && !controller.state.canWrite;i++) await new Promise(r=>setTimeout(r,2));
+        assert.equal(controller.state.connectedProductID,6);
+        assert.deepEqual(second.sent,[3]);
+    } finally { release.resolve(); await initial; }
+    assert.deepEqual(first.sent,[]);
+    assert.equal(controller.state.connectedProductID,6);
+});
+
+test('a new revision of an online preset cannot write against the earlier preview', async()=>{
+    const {controller,choice,target}=rig({custom:r=>r.path==='/frontend/eqs/'+uuid
+        ? {id:uuid,price:0,product:{id:6},...publicParams,overall_gain:-4}:undefined});
+    await controller.start();
+    await assert.rejects(controller.apply({...choice(),presetID:uuid}),/参数已更新/);
+    assert.deepEqual(target.sent,[3]);
+    assert.equal(controller.state.confirmed,null);
 });

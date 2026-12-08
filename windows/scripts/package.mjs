@@ -50,7 +50,7 @@ try {
     for (const name of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
         await copyFile(path.join(project, name), path.join(input, name));
     }
-    const rendererFiles = ['index.html', 'app.mjs', 'style.css', 'library.mjs', 'device.mjs', 'editor.mjs', 'editor.css'];
+    const rendererFiles = ['index.html', 'app.mjs', 'style.css', 'library.mjs', 'device.mjs', 'eq-settings.mjs', 'editor.mjs', 'editor.css'];
     await mkdir(path.join(input, 'renderer'));
     for (const name of rendererFiles) {
         await copyFile(path.join(windowsDir, 'renderer', name), path.join(input, 'renderer', name));

@@ -59,6 +59,7 @@ struct StudioView: View {
     @State private var parameterError: String?
     @State private var reloadID = 0
     @State private var notice: String?
+    @State private var loadedSyncDate: Date?
     @State private var loadedProduct: Int?
     @State private var feedbackSubject: ApplySubject?
     @State private var writeFeedback: ApplyButtonFeedback = .idle
@@ -78,7 +79,7 @@ struct StudioView: View {
 
     private var currentSettings: EQSettings? {
         if let settings = library.selectedDraft?.settings ?? library.selectedPersonal?.settings { return settings }
-        if loadedFor == library.selection, loadedProduct == library.activeProductID, let parameters { return parameters }
+        if loadedFor == library.selection, loadedProduct == library.activeProductID, loadedSyncDate == library.syncedAt, let parameters { return parameters }
         return library.cachedPresetSettings
     }
     private var selectedTitle: String {
@@ -251,7 +252,11 @@ struct StudioView: View {
         guard components.count == 2 else { return nil }
         let value = String(components[1])
         switch components[0] {
-        case "online": return .online(value)
+        case "online":
+            guard let preset = library.presets.first(where: { $0.id == value }),
+                  let current = PhantomCatalog.cachedSettings(for: preset),
+                  current == record.settings else { return nil }
+            return .online(value)
         case "personal":
             guard let item = library.personalConfigurations.first(where: { $0.id == value && $0.productID == record.productID }),
                   item.settings == record.settings else { return nil }
@@ -319,11 +324,11 @@ struct StudioView: View {
     private var syncStatus: String {
         if library.syncing { return "正在同步官网预设…" }
         if library.checkingModels { return "正在核对官网型号清单…" }
-        if library.libraryError != nil { return "同步未完成 · 已载入本机资料库" }
         if let date = library.syncedAt {
-            return "同步于 " + date.formatted(date: .omitted, time: .shortened)
+            let prefix = library.libraryError == nil ? "上次同步 " : "同步未完成 · 使用本机资料 "
+            return prefix + date.formatted(date: .abbreviated, time: .shortened)
         }
-        return "已载入内置预设"
+        return library.libraryError == nil ? "已载入内置预设" : "同步未完成 · 已载入内置预设"
     }
 
     private var personalStatus: String {
@@ -374,16 +379,17 @@ struct StudioView: View {
     @MainActor private func loadParameters() async {
         let selected = library.selection
         let model = library.activeProductID
+        let syncDate = library.syncedAt
         parameters = library.cachedPresetSettings
-        loadedFor = selected; loadedProduct = model; parameterError = nil
+        loadedFor = selected; loadedProduct = model; loadedSyncDate = syncDate; parameterError = nil
         do {
             if let preset = library.selectedPreset {
                 let result = try await PhantomCatalog.settings(for: preset)
-                guard !Task.isCancelled, selected == library.selection, model == library.activeProductID else { return }
+                guard !Task.isCancelled, selected == library.selection, model == library.activeProductID, syncDate == library.syncedAt else { return }
                 parameters = result
             }
         } catch {
-            guard !Task.isCancelled, selected == library.selection, model == library.activeProductID else { return }
+            guard !Task.isCancelled, selected == library.selection, model == library.activeProductID, syncDate == library.syncedAt else { return }
             parameterError = parameters == nil ? error.localizedDescription : "正在显示本机缓存的参数。"
         }
     }
@@ -439,6 +445,10 @@ struct StudioView: View {
     @MainActor private func write(_ choice: ApplyChoice) async {
         let subject = choice.subject
         guard !hardware.busy else { return }
+        guard previewSubject == subject else {
+            notice = "预设参数已更新，请重新确认应用。"
+            return
+        }
         feedbackSubject = subject
         writeFeedback = .progress(.connection)
         do {

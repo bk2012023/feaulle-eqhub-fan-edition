@@ -132,6 +132,13 @@ extension HardwareProtocolTests {
             "gain_settings": ["auto_gain_enabled": true]
         ]
         XCTAssertEqual(try HardwareController.effectiveOverallGain(settings, limits: limits), -3)
+        for type in [EQFilterType.highPass, .lowPass] {
+            settings.bands[2].type = type
+            settings.bands[2].gain = 16
+            XCTAssertEqual(try HardwareController.effectiveOverallGain(settings, limits: limits), 0)
+            XCTAssertEqual(settings.bands[2].filterGain, 0)
+        }
+        settings.bands[2].type = .peak
         settings.bands[2].gain = 3.2
         limits["gain_protocol"] = ["min_db": -9, "max_db": 9, "step_db": 2]
         XCTAssertEqual(try HardwareController.effectiveOverallGain(settings, limits: limits), -5)

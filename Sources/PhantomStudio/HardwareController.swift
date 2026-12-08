@@ -208,6 +208,9 @@ final class HardwareController: ObservableObject {
             guard let price = detail["price"], Double(String(describing: price)) == 0 else {
                 throw HardwareIssue("这套作品涉及付费权限，请在绯乐官网查看。")
             }
+            guard (try? PhantomCatalog.publishedSettings(in: detail)) == snapshot else {
+                throw HardwareIssue("官网预设参数已更新或不可读取，请重新同步并确认。")
+            }
             let data = try await object("/frontend/eqs/download", payload: ["eq_id": presetID], account: account)
             let product = detail["product"] as? [String: Any]
             return (try Self.bytes(data["encode_data"]), product?["hid_report_id"] as? Int ?? PhantomHID.report)
@@ -223,7 +226,7 @@ final class HardwareController: ObservableObject {
             throw HardwareIssue("请检查频率、增益与 Q 值。")
         }
         let bands: [[String: Any]] = settings.bands.map {
-            ["type": types[$0.type]!, "freq": $0.frequency, "gain": $0.gain, "q": $0.q]
+            ["type": types[$0.type]!, "freq": $0.frequency, "gain": $0.filterGain, "q": $0.q]
         }
         try await perform(title: title, productID: productID, connectionID: connectionID, selectionKey: selectionKey, settings: settings) { [self] account, context in
             let limits = try await object("/eq/tuning/preload", payload: ["target_device_id": productID], context: context, account: account)
@@ -242,7 +245,7 @@ final class HardwareController: ObservableObject {
         guard limits["product_type"] as? String == "headphone",
               let available = limits["filter_configs"] as? [[String: Any]], settings.bands.count == available.count,
               let low = limits["eq_gain_min"] as? Double, let high = limits["eq_gain_max"] as? Double,
-              low <= high, settings.bands.allSatisfy({ (low...high).contains($0.gain) }) else {
+              low <= high, settings.bands.allSatisfy({ (low...high).contains($0.filterGain) }) else {
             throw HardwareIssue("当前设备允许的频段数量或增益范围有变化，请参照绯乐专业模式核对。")
         }
         let gain = limits["gain_protocol"] as? [String: Any] ?? ["min_db": -50, "max_db": 50, "step_db": 1]
@@ -256,7 +259,7 @@ final class HardwareController: ObservableObject {
         let automatic = (limits["gain_settings"] as? [String: Any])?["auto_gain_enabled"] as? Bool == true
         let master: Double
         if automatic {
-            let peak = max(0, settings.bands.map(\.gain).max() ?? 0)
+            let peak = max(0, settings.bands.map(\.filterGain).max() ?? 0)
             // Feaulle's professional editor rounds the highest boost up, then places
             // the compensating attenuation on the device's grid anchored at min_db.
             master = peak == 0 ? 0 : minimum + floor((-ceil(peak) - minimum) / step) * step

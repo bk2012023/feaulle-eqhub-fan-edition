@@ -215,7 +215,7 @@ struct BasicModeParameters: Decodable {
             guard let type = EQFilterType(rawValue: filter.filterTypeName ?? "peak") else { throw CatalogError.unavailableSettings }
             return try verifiedBand(type: type, frequency: filter.freq, gain: filter.gain, q: filter.q)
         }
-        let highestBoost = max(0, bands.map(\.gain).max() ?? 0)
+        let highestBoost = max(0, bands.map(\.filterGain).max() ?? 0)
         let preamp = autoGain ? -ceil(highestBoost) : 0
         guard (-50...50).contains(preamp) else { throw CatalogError.unavailableSettings }
         return EQSettings(preamp: preamp, bands: bands)
@@ -336,7 +336,7 @@ enum PhantomCatalog {
             let work = refreshed[index]
             if let last = previous[work.id] {
                 refreshed[index].downloads = work.downloads ?? last.downloads
-                if !work.isOfficial, let date = last.updatedAt {
+                if let date = last.updatedAt {
                     refreshed[index].detailUpdatedAt = max(work.detailUpdatedAt ?? date, date)
                 }
             }
@@ -399,7 +399,7 @@ enum PhantomCatalog {
     private static func refreshPublicDetails(_ presets: inout [CatalogPreset], previous: [String: CatalogPreset], in directory: URL,
                                              load: @escaping Load) async throws {
         let pending = presets.enumerated().filter { _, work in
-            if !work.isOfficial && (work.listingUpdatedAt == nil || work.downloads == nil) { return true }
+            if ((!work.isPaid || !work.isOfficial) && work.listingUpdatedAt == nil) || (!work.isOfficial && work.downloads == nil) { return true }
             if !work.isPaid && previous[work.id]?.isPaid == true { return true }
             return !work.isPaid && cachedSettings(for: work, cacheDirectory: directory) == nil
         }
@@ -428,8 +428,8 @@ enum PhantomCatalog {
             while let (index, metadata) = try await jobs.next() {
                 try Task.checkCancellation()
                 if let metadata {
+                    presets[index].detailUpdatedAt = metadata.updatedAt
                     if !presets[index].isOfficial {
-                        presets[index].detailUpdatedAt = metadata.updatedAt
                         if presets[index].downloads == nil { presets[index].downloads = metadata.stats?.downloads }
                     }
                     if metadata.price > 0 { presets[index].price = metadata.price }
@@ -455,21 +455,35 @@ enum PhantomCatalog {
     static func cachedSettings(for preset: CatalogPreset, cacheDirectory: URL = cache) -> EQSettings? {
         guard !preset.isPaid, UUID(uuidString: preset.id) != nil else { return nil }
         for work in cachedWorks(for: preset, in: cacheDirectory) where work.price == 0 {
-            if let revision = preset.listingUpdatedAt, (work.updatedAt ?? "") < revision { continue }
+            if let revision = preset.updatedAt, (work.updatedAt ?? "") < revision { continue }
             if let settings = try? work.settings() { return settings }
         }
         return nil
     }
 
-    static func settings(for preset: CatalogPreset) async throws -> EQSettings {
+    static func settings(for preset: CatalogPreset, cacheDirectory: URL = cache,
+                         load: @escaping Load = { try await request($0) }) async throws -> EQSettings {
+        if let local = cachedSettings(for: preset, cacheDirectory: cacheDirectory) { return local }
         guard !preset.isPaid else { throw CatalogError.server("请先在绯乐官网确认此作品的获取权限。") }
-        let (metadata, raw) = try await publicDetail(for: preset, load: { try await request($0) })
+        let (metadata, raw) = try await publicDetail(for: preset, load: load)
         guard metadata.price == 0 else { throw CatalogError.server("此作品的价格有变化，请重新同步。") }
+        if let revision = preset.updatedAt, (metadata.updatedAt ?? "") < revision { throw CatalogError.changedDuringSync }
         let work = try decoder().decode(ServerResponse<Work>.self, from: raw).value()
         let settings = try work.settings()
         // Keep the live preview available even when the user's disk is read-only.
-        try? await detailCache.store(work, raw: raw, in: cache)
+        try? await detailCache.store(work, raw: raw, in: cacheDirectory)
         return settings
+    }
+
+    static func publishedSettings(in detail: [String: Any]) throws -> EQSettings {
+        struct Parameters: Decodable {
+            let overallGain: Double
+            let filterConfigs: [PublishedFilter]
+        }
+        let raw = try JSONSerialization.data(withJSONObject: detail)
+        let parameters = try decoder().decode(Parameters.self, from: raw)
+        guard !parameters.filterConfigs.isEmpty else { throw CatalogError.unavailableSettings }
+        return EQSettings(preamp: parameters.overallGain, bands: try parameters.filterConfigs.map { try $0.band() })
     }
 
     private static func publicDetail(for preset: CatalogPreset, load: Load) async throws -> (WorkMetadata, Data) {

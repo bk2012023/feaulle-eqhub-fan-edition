@@ -28,6 +28,29 @@ final class CatalogCommunityMetadataTests: XCTestCase {
         return record
     }
 
+    func testSavedParametersOpenOfflineAfterDirectoryRefreshFails() async throws {
+        let cache = try directory(), id = UUID().uuidString
+        let row = work(id, updated: "2026-12-08", gain: -3)
+        let page = try response(["items": [row], "total": 1, "has_more": false])
+        let detail = try response(row)
+        _ = try await PhantomCatalog.sync(cacheDirectory: cache) { url in
+            url.path.hasSuffix("/home/search/scene") ? page : detail
+        }
+        do {
+            _ = try await PhantomCatalog.sync(cacheDirectory: cache) { _ in throw URLError(.notConnectedToInternet) }
+            XCTFail("Offline refresh must not replace the snapshot")
+        } catch let error as URLError {
+            XCTAssertEqual(error.code, .notConnectedToInternet)
+        }
+        let saved = try XCTUnwrap(PhantomCatalog.bundled(cacheDirectory: cache).first)
+        let settings = try await PhantomCatalog.settings(for: saved, cacheDirectory: cache) { _ in
+            XCTFail("Opening synchronized parameters should not fetch the detail again")
+            throw URLError(.notConnectedToInternet)
+        }
+        XCTAssertEqual(settings.preamp, -3)
+        XCTAssertEqual(settings, try PhantomCatalog.publishedSettings(in: row))
+    }
+
     func testLegacyOfflineListingFindsTimestampInBundledOrNewerMatchingDiskDetail() throws {
         let cache = try directory()
         let works = PhantomCatalog.bundled(productID: 6, cacheDirectory: cache)
@@ -88,7 +111,7 @@ final class CatalogCommunityMetadataTests: XCTestCase {
         let metadataOnly = try await sync(downloads: nil, details: [free: response(work(free, downloads: 43, updated: newest))])
         XCTAssertEqual(metadataOnly[0].updatedAt, newest)
         XCTAssertEqual(metadataOnly[0].downloads, 43)
-        XCTAssertEqual(PhantomCatalog.cachedSettings(for: metadataOnly[0], cacheDirectory: cache)?.preamp, -3)
+        XCTAssertNil(PhantomCatalog.cachedSettings(for: metadataOnly[0], cacheDirectory: cache))
         XCTAssertEqual(PhantomCatalog.bundled(cacheDirectory: cache), metadataOnly)
         let detailURL = cache.appendingPathComponent(free + ".json")
         let originalFile = try Data(contentsOf: detailURL)

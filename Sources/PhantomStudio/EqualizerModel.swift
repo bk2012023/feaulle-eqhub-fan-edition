@@ -25,6 +25,8 @@ struct EQBand: Codable, Equatable, Sendable {
     var frequency: Double
     var gain: Double = 0
     var q: Double = 1
+
+    var filterGain: Double { type.usesGain ? gain : 0 }
 }
 
 struct EQSettings: Codable, Equatable, Sendable {
