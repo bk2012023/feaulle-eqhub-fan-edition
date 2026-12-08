@@ -76,11 +76,21 @@ final class HardwareSession: NSObject, WKNavigationDelegate {
             const headers = {'X-User-Type':'frontend','Authorization':'Bearer '+JSON.parse(localStorage.getItem('auth_token'))};
             if (ctx) headers['X-Device-Context'] = ctx;
             if (body) headers['Content-Type'] = 'application/json';
-            const response = await fetch('https://api.feaulle.com/api/v1'+path, {
-                method, headers, body: body ? JSON.stringify(body) : undefined,
-                credentials:'include', redirect:'error', cache:'no-store', signal: AbortSignal.timeout(15000)
-            });
-            const reply = await response.json();
+            let response, reply;
+            try {
+                response = await fetch('https://api.feaulle.com/api/v1'+path, {
+                    method, headers, body: body ? JSON.stringify(body) : undefined,
+                    credentials:'include', redirect:'error', cache:'no-store', signal: AbortSignal.timeout(15000)
+                });
+            } catch (error) {
+                const timedOut = error.name === 'TimeoutError' || error.name === 'AbortError';
+                return JSON.stringify({error: timedOut ? '绯乐服务响应超时，请稍后重试。' : '无法连接绯乐服务，请检查网络后重试。'});
+            }
+            try {
+                reply = await response.json();
+            } catch {
+                return JSON.stringify({error:'官网返回了无法读取的响应（HTTP '+response.status+'），请稍后重试。',status:response.status});
+            }
             if (currentAccount() !== account) return JSON.stringify({error:'绯乐账号已改变，请重新确认。'});
             if (!response.ok || reply?.code !== 200 || (method === 'DELETE' && response.status !== 200)) {
                 const message = [reply?.error, reply?.msg].find(value => typeof value === 'string' && value.trim());
@@ -93,7 +103,7 @@ final class HardwareSession: NSObject, WKNavigationDelegate {
         let output: Any?
         do { output = try await web.callAsyncJavaScript(script, arguments: arguments, in: nil, contentWorld: .page) }
         catch {
-            throw HardwareIssue(method == .delete ? "未收到官网删除回执，请先同步确认结果。" : "无法访问绯乐服务，请检查网络后重试。")
+            throw HardwareIssue(method == .delete ? "未收到官网删除回执，请先同步确认结果。" : "官网登录页面无法执行请求，请在设置中重新加载登录页。")
         }
         guard subject == account else { throw HardwareIssue("绯乐账号已改变，请重新确认。") }
         guard let string = output as? String, let data = string.data(using: .utf8),
