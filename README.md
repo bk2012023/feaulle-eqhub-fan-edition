@@ -1,14 +1,31 @@
-<h1 align="center"><img src="docs/media/overview.jpg" alt="Feaulle EQHub (Fan Edition) — 在 macOS 和 Windows 上选预设、调 EQ，把设置写入耳机。" width="100%"></h1>
+<h1 align="center">Feaulle EQHub (Fan Edition)</h1>
 
-<p align="center"><strong>社区独立维护的非官方绯乐耳机调音客户端</strong></p>
+<p align="center"><strong>在 Android、macOS 和 Windows 上给绯乐耳机调 EQ</strong></p>
 
-<p align="center"><a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.9">v1.0.9 发行文件</a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/blob/main/LICENSE">MIT 许可</a></p>
+<p align="center"><a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/android-v0.1.11/Feaulle-EQHub-FE-0.1.11-Android.apk"><strong>下载 Android 内测版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.9">桌面版 v1.0.9</a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/blob/main/LICENSE">MIT 许可</a></p>
+
+## Android 版 · 0.1.11 内测
+
+[![手机竖屏调整频段增益，平板横屏并排显示预设库与均衡曲线](docs/media/android-phone-tablet.png)](docs/android.md)
+
+在手机或平板上按名称、作者或标签搜索，当前耳机型号的官方预设和社区作品会出现在同一份结果里。打开喜欢的 EQ，点「编辑副本」上下拖动频段推子，上方的曲线会跟着变。
+
+接上影 Phantom、虹 Rainbow 或涟 LIAN III，选一套已保存的免费预设，点「应用到耳机」即可通过 USB 离线写入。需要 USB 授权时按手机提示操作，写入进度显示在按钮上，最后弹出回执结果。首次安装默认黑白配色、浅色模式。
+
+[Android 下载与使用指南](docs/android.md) · [下载 APK 和校验文件](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/android-v0.1.11) · [查看宣传长图](docs/media/eqhub-android-0.1.11.png)
+
+<details>
+<summary>展开安卓版宣传长图</summary>
+<p align="center"><a href="docs/media/eqhub-android-0.1.11.png"><img width="600" src="docs/media/eqhub-android-0.1.11.png" alt="Feaulle EQHub FE 安卓版的官方与社区预设搜索、频段推子和离线 USB 写入说明"></a></p>
+</details>
 
 ## 为什么做这个工具
 
 找到一套喜欢的预设，有时只想再改一点低频。用 **Feaulle EQHub (Fan Edition)**，可以把原作留在预设库，另存一份自己的调音。接上耳机后，原作和副本都可以选来写入。[绯乐官网](https://www.feaulle.com/) · [官方 EQ 网页](https://eqhub.feaulle.com/)
 
-## 核心特性
+## 桌面版核心特性
+
+<p align="center"><img src="docs/media/overview.jpg" alt="Feaulle EQHub (Fan Edition) — 在 macOS 和 Windows 上选预设、调 EQ，把设置写入耳机。" width="100%"></p>
 
 Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发。你可以在 macOS 或 Windows 上浏览官方精调和社区预设，登录绯乐账号后同步个人配置，也可以把喜欢的预设另存一份，在本机微调。应用到耳机时，客户端通过官方接口获取写入指令，再通过 USB HID 将 EQ 写入支持的耳机，并根据耳机返回的回执确认结果。
 
@@ -18,7 +35,7 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 - **官网同步**　更新设备清单和当前型号的预设。登录绯乐账号后，还能把官网保存的个人配置取回到「我的调音」。
 - **写入耳机**　通过 USB 把选好的 EQ 写入匹配的耳机，写入状态显示在列表标题旁。
 
-## 支持设备
+## 桌面版支持设备
 
 | 型号 | 预设浏览与参数查看 | 本地微调 | 写入方式 |
 | --- | :---: | :---: | --- |
@@ -29,7 +46,7 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 
 表中段数指新建调音。微调已有预设会沿用原作的频段。参数详情以作品公开或账号获准读取的内容为准。
 
-## 界面与操作
+## 桌面版界面与操作
 
 ### 在预设库选一套 EQ
 
@@ -55,7 +72,7 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 
 联网，通过 USB 只接一台与所选 EQ 型号匹配的耳机。点「应用到耳机」，按提示登录绯乐账号，核对型号和 EQ 名称，再点「确认应用」。列表标题旁出现绿点和 EQ 名称，表示耳机已确认本次写入。
 
-## 快速开始
+## 桌面版快速开始
 
 1. **安装客户端。** macOS 14 及以上的 Apple Silicon 电脑使用 DMG，打开后将应用拖入「应用程序」。Windows 10 / 11 x64 可运行安装程序，或把[便携版 ZIP](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-windows-x64.zip)完整解压后运行。
 2. **选预设。** 初次打开默认为深色。在右上角选型号，到「预设库」点选作品。想看参数时点「曲线与参数」，想改一份时点「微调副本」。
@@ -83,7 +100,7 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 
 </details>
 
-## 账号与数据说明
+## 桌面版账号与数据说明
 
 - **保存在本机。** 每个型号保留最近一次同步的目录和已取得的公开参数。「设置 → 官网同步」可查看最近同步时间。断网后仍可浏览这些预设、查看曲线、微调并保存副本。收藏和调音副本保存在当前电脑。「保存调音」存下的是本机副本，官网账号中的原作独立保留。
 - **同步官网配置。** 在设置中登录绯乐账号，再点「立即同步」。自动同步可选每小时、每 6 小时或每天，在客户端运行期间生效，也可关闭。要从账号删除一份官网配置，选中那份配置后点「删除官网配置」，再确认「从官网删除」。
