@@ -1,23 +1,8 @@
 <h1 align="center">Feaulle EQHub (Fan Edition)</h1>
 
-<p align="center"><strong>在 Android、macOS 和 Windows 上给绯乐耳机调 EQ</strong></p>
+<p align="center"><strong>在 macOS、Windows 和 Android 上给绯乐耳机调 EQ</strong></p>
 
-<p align="center"><a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/android-v0.1.11/Feaulle-EQHub-FE-0.1.11-Android.apk"><strong>下载 Android 内测版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.9">桌面版 v1.0.9</a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/blob/main/LICENSE">MIT 许可</a></p>
-
-## Android 版 · 0.1.11 内测
-
-[![手机竖屏调整频段增益，平板横屏并排显示预设库与均衡曲线](docs/media/android-phone-tablet.png)](docs/android.md)
-
-在手机或平板上按名称、作者或标签搜索，当前耳机型号的官方预设和社区作品会出现在同一份结果里。打开喜欢的 EQ，点「编辑副本」上下拖动频段推子，上方的曲线会跟着变。
-
-接上影 Phantom、虹 Rainbow 或涟 LIAN III，选一套已保存的免费预设，点「应用到耳机」即可通过 USB 离线写入。需要 USB 授权时按手机提示操作，写入进度显示在按钮上，最后弹出回执结果。首次安装默认黑白配色、浅色模式。
-
-[Android 下载与使用指南](docs/android.md) · [下载 APK 和校验文件](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/android-v0.1.11) · [查看宣传长图](docs/media/eqhub-android-0.1.11.png)
-
-<details>
-<summary>展开安卓版宣传长图</summary>
-<p align="center"><a href="docs/media/eqhub-android-0.1.11.png"><img width="600" src="docs/media/eqhub-android-0.1.11.png" alt="Feaulle EQHub FE 安卓版的官方与社区预设搜索、频段推子和离线 USB 写入说明"></a></p>
-</details>
+<p align="center"><a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/android-v0.1.11/Feaulle-EQHub-FE-0.1.11-Android.apk"><strong>下载 Android 内测版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.9">桌面版 v1.0.9</a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/blob/main/LICENSE">MIT 许可</a></p>
 
 ## 为什么做这个工具
 
@@ -105,6 +90,16 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 - **保存在本机。** 每个型号保留最近一次同步的目录和已取得的公开参数。「设置 → 官网同步」可查看最近同步时间。断网后仍可浏览这些预设、查看曲线、微调并保存副本。收藏和调音副本保存在当前电脑。「保存调音」存下的是本机副本，官网账号中的原作独立保留。
 - **同步官网配置。** 在设置中登录绯乐账号，再点「立即同步」。自动同步可选每小时、每 6 小时或每天，在客户端运行期间生效，也可关闭。要从账号删除一份官网配置，选中那份配置后点「删除官网配置」，再确认「从官网删除」。
 - **写入时需要联网。** 应用已有参数时无需等待整库同步。每次 USB 写入仍需连接绯乐服务，确认当前耳机、取得写入指令并校验本次回执。写入本机副本时，会将这份调音的频段和整体增益发送给官方服务。
+
+## Android 版 · 0.1.11 内测
+
+[![手机竖屏调整频段增益，平板横屏并排显示预设库与均衡曲线](docs/media/android-phone-tablet.png)](docs/android.md)
+
+在手机或平板上按名称、作者或标签搜索，当前耳机型号的官方预设和社区作品会出现在同一份结果里。打开喜欢的 EQ，点「编辑副本」上下拖动频段推子，上方的曲线会跟着变。
+
+接上影 Phantom、虹 Rainbow 或涟 LIAN III，选一套已保存的免费预设，点「应用到耳机」即可通过 USB 离线写入。需要 USB 授权时按手机提示操作，写入进度显示在按钮上，最后弹出回执结果。首次安装默认黑白配色、浅色模式。
+
+[Android 下载与使用指南](docs/android.md) · [下载 APK 和校验文件](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/android-v0.1.11)
 
 ## 免责声明
 

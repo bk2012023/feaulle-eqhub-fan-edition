@@ -1,17 +1,17 @@
 # 下载和安装
 
-Android 当前内测版为 [0.1.11](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/android-v0.1.11)。macOS 和 Windows 的安装文件见[桌面版 v1.0.9 发行页](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.9)。
+macOS 和 Windows 的安装文件见[桌面版 v1.0.9 发行页](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.9)。Android 当前内测版为 [0.1.11](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/android-v0.1.11)。
 
 | 系统 | 文件 | 安装方式 |
 | --- | --- | --- |
-| Android 9 及以上 | [签名 APK](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/android-v0.1.11/Feaulle-EQHub-FE-0.1.11-Android.apk) | 在手机上打开安装包。同签名旧版可覆盖安装。[Android 使用指南](android.md) |
 | macOS 14 及以上，Apple Silicon | DMG | 打开磁盘映像，把应用拖进「应用程序」。 |
 | Windows 10 / 11，x64 | Setup.exe | 先退出托盘中的旧版，运行安装程序，再从开始菜单打开。 |
 | Windows 便携版，x64 | ZIP | 完整解压到固定目录，双击 `Feaulle EQHub (Fan Edition).exe`。 |
+| Android 9 及以上 | [签名 APK](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/android-v0.1.11/Feaulle-EQHub-FE-0.1.11-Android.apk) | 在手机上打开安装包。同签名旧版可覆盖安装。[Android 使用指南](android.md) |
 
 桌面版从旧版升级时，先退出正在运行的客户端。macOS 请打开新安装的 `Feaulle EQHub (Fan Edition).app`，确认调音和收藏后，可移走旧版应用。
 
-Android 首次打开默认黑白配色、浅色模式。桌面版首次打开默认为深色。「设置 → 外观」里可以切换浅色或跟随系统，升级会保留已保存的选择。
+桌面版首次打开默认为深色。Android 首次打开默认黑白配色、浅色模式。「设置 → 外观」里可以切换浅色或跟随系统，升级会保留已保存的选择。
 
 ## macOS 首次打开时提示「Apple 无法验证」
 
@@ -35,7 +35,7 @@ v1.0.9 的 Windows 安装程序尚未签名。请从本项目发行页下载 `Fe
 
 ## 核对下载文件
 
-安卓版使用 [Android 发行页](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/android-v0.1.11)中的 `SHA256SUMS-Android.txt` 核对 APK。桌面两端可以使用同一发行版本的 `SHA256SUMS.txt` 核对下载文件。
+桌面两端可以使用同一发行版本的 `SHA256SUMS.txt` 核对下载文件。安卓版使用 [Android 发行页](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/android-v0.1.11)中的 `SHA256SUMS-Android.txt` 核对 APK。
 
 在 macOS 终端运行 `shasum -a 256 文件名`，在 Windows PowerShell 运行 `Get-FileHash -Algorithm SHA256 "文件名"`。将结果与清单中同名文件的校验值比较。[1.0.9 校验清单](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/SHA256SUMS.txt)
 

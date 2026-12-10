@@ -28,4 +28,4 @@ Android 0.1.11 内测版适用于 Android 9 及以上的手机和平板。浏览
 
 耳机写入后有时会重新连接，Android 可能再次询问授权。可以开启「设置 → 耳机与连接 → 连接耳机时打开」，重新插入耳机。若系统提供「始终使用」，选择 EQHub 后，系统可在之后接入时自动授予访问权限。
 
-[查看宣传长图](media/eqhub-android-0.1.11.png) · [桌面版安装说明](installation.md) · [反馈问题](https://github.com/bk2012023/feaulle-eqhub-fan-edition/issues)
+[桌面版安装说明](installation.md) · [反馈问题](https://github.com/bk2012023/feaulle-eqhub-fan-edition/issues)
