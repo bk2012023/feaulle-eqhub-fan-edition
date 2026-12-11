@@ -38,7 +38,7 @@ struct OfflinePreset: Codable {
               envelope.digest == Data(SHA256.hash(data: envelope.payload)),
               let packet = try? JSONDecoder().decode(Self.self, from: envelope.payload),
               packet.id == row.id, packet.productID == row.productID,
-              (row.downloadSource.map { $0.reportID == packet.reportID && $0.configURL == packet.configURL } ?? (packet.revision == row.updatedAt)),
+              (row.downloadSource.map { $0.reportID == packet.reportID && ($0.configURL ?? "") == (packet.configURL ?? "") } ?? (packet.revision == row.updatedAt)),
               packet.settings == settings, (try? packet.validate()) != nil else { return nil }
         return packet
     }

@@ -34,7 +34,7 @@ final class OfflinePresetTests: XCTestCase {
         } catch is UnconfirmedEQWrite {}
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(row)) as? [String: Any])
         json["updatedAt"] = "9999"
-        json["downloadSource"] = ["reportID": 0x54]
+        json["downloadSource"] = ["reportID": 0x54, "configURL": ""]
         let statsOnly = try JSONDecoder().decode(CatalogPreset.self, from: JSONSerialization.data(withJSONObject: json))
         _ = try await obtain(statsOnly)
         XCTAssertEqual(fetches, 1)

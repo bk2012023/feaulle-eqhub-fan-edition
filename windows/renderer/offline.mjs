@@ -31,7 +31,7 @@ export function offlineLibrary(storage) {
             if (!value || value.sum !== await digest(value.payload)) return null;
             const packet = JSON.parse(value.payload);
             if (packet.id !== row.id || packet.productID !== row.productID || (row.downloadSource ? (packet.reportID !== row.downloadSource.reportID ||
-                (packet.configURL ?? null) !== row.downloadSource.configURL) : packet.revision !== row.updatedAt) ||
+                (packet.configURL ?? '') !== (row.downloadSource.configURL ?? '')) : packet.revision !== row.updatedAt) ||
                 !sameSettings(packet.settings,row.settings)) return null;
             commandBytes(packet,row.settings);
             return packet;

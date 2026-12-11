@@ -161,7 +161,7 @@ test('initial download, incremental changes, restart, revocation and retry use o
     lib.setAccount('a');
     await lib.syncOffline(6,rows);
     assert.deepEqual(downloaded,[id1,id2]);
-    rows[0].downloadSource={configURL:null,reportID:0x54};
+    rows[0].downloadSource={configURL:'',reportID:0x54};
     rows[0].updatedAt='download-counter-update';
     assert.equal(await lib.offlinePacket({...rows[0],settings:{...settings,preamp:2}}),null);
     assert.equal(await lib.offlinePacket({...rows[0],downloadSource:{configURL:null,reportID:0x53}}),null);
