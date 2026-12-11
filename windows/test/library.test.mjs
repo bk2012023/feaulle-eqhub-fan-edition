@@ -139,3 +139,43 @@ test('same-ID updates replace the disk snapshot; offline startup keeps the last 
     assert.equal((await lib.loadSettings(lib.presets(6)[0])).preamp,3);
     assert.equal(lib.presets(6).length,1);
 });
+
+test('initial download, incremental changes, restart, revocation and retry use one file per eligible preset',async()=>{
+    const disk=new Map();
+    const local={get length(){return disk.size;},key:i=>[...disk.keys()][i],getItem:k=>disk.get(k),
+        setItem:(k,v)=>disk.set(k,v),removeItem:k=>disk.delete(k)};
+    const settings={preamp:0,bands:[{type:'peak',frequency:100,gain:1,q:1}]};
+    const make=id=>({id,productID:6,price:0,settings,source:'preset',updatedAt:'v1'});
+    const rows=[make(id1),make(id2)];
+    const downloaded=[];
+    const api={resources,accountRequest:async({path,body})=>{
+        if(body){downloaded.push(body.eq_id);return {encode_data:'aaff010108000000000000000000'};}
+        const row=rows.find(r=>path.endsWith(r.id));
+        return {id:row.id,product:{id:6},price:0,updated_at:row.updatedAt,...intro()};
+    }};
+    let lib=await createLibrary(api,local);
+    lib.setAccount('a');
+    assert.deepEqual(await lib.syncOffline(6,rows),{ready:2,missing:0});
+    lib=await createLibrary(api,local);
+    assert.ok(await lib.offlinePacket(rows[0]));
+    lib.setAccount('a');
+    await lib.syncOffline(6,rows);
+    assert.deepEqual(downloaded,[id1,id2]);
+    rows[0].downloadSource={configURL:null,reportID:0x54};
+    rows[0].updatedAt='download-counter-update';
+    assert.equal(await lib.offlinePacket({...rows[0],settings:{...settings,preamp:2}}),null);
+    assert.equal(await lib.offlinePacket({...rows[0],downloadSource:{configURL:null,reportID:0x53}}),null);
+    await lib.syncOffline(6,rows);
+    assert.deepEqual(downloaded,[id1,id2]);
+    rows[1].updatedAt='v2';
+    assert.equal(await lib.offlinePacket(rows[1]),null);
+    await lib.syncOffline(6,rows);
+    assert.deepEqual(downloaded,[id1,id2,id2]);
+    disk.set([...disk.keys()].find(k=>k.endsWith(id1)),'corrupt');
+    assert.equal(await lib.offlinePacket(rows[0]),null);
+    await lib.syncOffline(6,rows);
+    assert.deepEqual(downloaded,[id1,id2,id2,id1]);
+    await lib.syncOffline(6,[{...rows[0],price:1}]);
+    assert.equal(await lib.offlinePacket(rows[0]),null);
+    assert.equal(await lib.offlinePacket(rows[1]),null);
+});

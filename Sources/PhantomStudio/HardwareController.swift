@@ -196,25 +196,47 @@ final class HardwareController: ObservableObject {
         return account
     }
 
-    func apply(presetID: String, title: String, productID: Int, connectionID: UInt64, selectionKey: String, snapshot: EQSettings) async throws {
+    func apply(presetID: String, title: String, productID: Int, connectionID: UInt64, selectionKey: String, snapshot: EQSettings, offline: OfflinePreset? = nil) async throws {
         guard UUID(uuidString: presetID) != nil else { throw HardwareIssue("这套预设缺少有效的官网编号。") }
-        try await perform(title: title, productID: productID, connectionID: connectionID, selectionKey: selectionKey, settings: snapshot) { [self] account, _ in
-            let detail = try await object("/frontend/eqs/" + presetID, account: account)
-            guard let id = detail["id"] as? String, id.lowercased() == presetID.lowercased(),
-                  (detail["product"] as? [String: Any])?["id"] as? Int == productID else {
-                throw HardwareIssue("该作品与当前耳机型号不匹配。")
+        if let offline {
+            guard offline.id == presetID, offline.productID == productID, offline.settings == snapshot else {
+                throw HardwareIssue("离线文件与所选预设不匹配。")
             }
-            // The vendor may return a purchase-required item: downloading here must never purchase it.
-            guard let price = detail["price"], Double(String(describing: price)) == 0 else {
-                throw HardwareIssue("这套作品涉及付费权限，请在绯乐官网查看。")
-            }
-            guard (try? PhantomCatalog.publishedSettings(in: detail)) == snapshot else {
-                throw HardwareIssue("官网预设参数已更新或不可读取，请重新同步并确认。")
-            }
-            let data = try await object("/frontend/eqs/download", payload: ["eq_id": presetID], account: account)
-            let product = detail["product"] as? [String: Any]
-            return (try Self.bytes(data["encode_data"]), product?["hid_report_id"] as? Int ?? PhantomHID.report)
+            try offline.validate()
         }
+        try await perform(title: title, productID: productID, connectionID: connectionID, selectionKey: selectionKey, settings: snapshot, offline: offline) { [self] account, _ in
+            let packet = try await self.download(presetID: presetID, productID: productID, settings: snapshot, source: nil, account: account)
+            return (packet.frame, packet.source.reportID)
+        }
+    }
+
+    func fetchOffline(_ row: CatalogPreset, settings: EQSettings, account: String) async throws -> OfflinePreset {
+        let packet = try await download(presetID: row.id, productID: row.productID, settings: settings,
+                                                 source: row.downloadSource, account: account)
+        return OfflinePreset(id: row.id, productID: row.productID, revision: row.updatedAt, settings: settings, frame: packet.frame, reportID: packet.source.reportID, configURL: packet.source.configURL)
+    }
+
+    private func download(presetID: String, productID: Int, settings snapshot: EQSettings, source: EQDownloadSource?, account: String) async throws -> (frame: Data, source: EQDownloadSource) {
+        let detail = try await object("/frontend/eqs/" + presetID, account: account)
+        guard let id = detail["id"] as? String, id.lowercased() == presetID.lowercased(),
+              (detail["product"] as? [String: Any])?["id"] as? Int == productID else {
+            throw HardwareIssue("该作品与当前耳机型号不匹配。")
+        }
+        // The vendor may return a purchase-required item: downloading here must never purchase it.
+        guard let price = detail["price"], Double(String(describing: price)) == 0 else {
+            throw HardwareIssue("这套作品涉及付费权限，请在绯乐官网查看。")
+        }
+        guard (try? PhantomCatalog.publishedSettings(in: detail)) == snapshot else {
+            throw HardwareIssue("官网预设参数已更新或不可读取，请重新同步并确认。")
+        }
+        let product = detail["product"] as? [String: Any]
+        let report = product?["hid_report_id"] as? Int ?? PhantomHID.report
+        let actual = EQDownloadSource(configURL: detail["config_url"] as? String, reportID: report)
+        if let source, source != actual {
+            throw HardwareIssue("官网预设已更新，请重新同步。")
+        }
+        let data = try await object("/frontend/eqs/download", payload: ["eq_id": presetID], account: account)
+        return (try Self.bytes(data["encode_data"]), actual)
     }
 
     func apply(custom settings: EQSettings, title: String, productID: Int, connectionID: UInt64, selectionKey: String) async throws {
@@ -278,7 +300,7 @@ final class HardwareController: ObservableObject {
     }
 
     private func perform(title: String, productID: Int, connectionID: UInt64, selectionKey: String, settings: EQSettings,
-                         prepare: (String, String) async throws -> (frame: Data, reportID: Int)) async throws {
+                         offline: OfflinePreset? = nil, prepare: (String, String) async throws -> (frame: Data, reportID: Int)) async throws {
         guard !busy else { throw HardwareIssue("正在应用另一套配置。") }
         writeStage = .connection
         message = EQWriteStage.connection.rawValue
@@ -294,36 +316,50 @@ final class HardwareController: ObservableObject {
             guard let target = candidates.first, candidates.count == 1 else {
                 throw HardwareIssue("请确认耳机已连接且只有一个可用的 USB 调音接口。")
             }
-            let account = try await accountID()
+            let account = offline == nil ? try await accountID() : nil
             try target.open()
             defer { target.close() }
             var writeReportID = PhantomHID.report
             var acknowledgedAt: TimeInterval?
-            try await PhantomWriteTransaction.run(
-                productID: productID,
-                infoFrame: {
-                    let data = try await self.object("/eq/tuning/encode", payload: ["cmd": 3, "product_id": productID], account: account)
-                    return try Self.bytes(data["hex_data"])
-                },
-                exchange: { frame, command in
-                    if command == 1 {
-                        self.confirmedConnection = nil
-                        self.isAppliedInThisSession = false
-                    }
-                    let response = try await target.exchange(frame: frame, command: command,
-                                                             outputReportID: command == 1 ? writeReportID : PhantomHID.report)
-                    if command == 1 { acknowledgedAt = ProcessInfo.processInfo.systemUptime }
-                    return response
-                },
-                decode: { try await self.decode($0, for: attachment, productID: productID, account: account) },
-                prepare: { context in
-                    let packet = try await prepare(account, context)
-                    writeReportID = packet.reportID
-                    return packet.frame
-                },
-                accountCurrent: { self.session.subject == account },
-                status: { self.writeStage = $0; self.message = $0.rawValue }
-            )
+            if let packet = offline {
+                writeStage = .writing
+                confirmedConnection = nil
+                isAppliedInThisSession = false
+                try await packet.write { frame, report in
+                    try await target.exchange(frame: frame, command: 1, outputReportID: report)
+                }
+                acknowledgedAt = ProcessInfo.processInfo.systemUptime
+            } else if let account {
+                var ack: Data?
+                try await PhantomWriteTransaction.run(
+                    productID: productID,
+                    infoFrame: {
+                        let data = try await self.object("/eq/tuning/encode", payload: ["cmd": 3, "product_id": productID], account: account)
+                        return try Self.bytes(data["hex_data"])
+                    },
+                    exchange: { frame, command in
+                        if command == 1 {
+                            self.confirmedConnection = nil
+                            self.isAppliedInThisSession = false
+                        }
+                        let response = try await target.exchange(frame: frame, command: command,
+                                                                 outputReportID: command == 1 ? writeReportID : PhantomHID.report)
+                        if command == 1 { acknowledgedAt = ProcessInfo.processInfo.systemUptime; ack = response }
+                        return response
+                    },
+                    decode: { try await self.decode($0, for: attachment, productID: productID, account: account) },
+                    prepare: { context in
+                        let packet = try await prepare(account, context)
+                        writeReportID = packet.reportID
+                        return packet.frame
+                    },
+                    accountCurrent: { self.session.subject == account },
+                    status: { self.writeStage = $0; self.message = $0.rawValue }
+                )
+                if let ack, let sample = OfflinePreset.receiptSample(ack) {
+                    UserDefaults.standard.set(true, forKey: OfflinePreset.receiptKey(sample, productID))
+                }
+            }
             let record = AppliedEQRecord(title: title, productID: productID, selectionKey: selectionKey, settings: settings, date: Date())
             do { try ledger.record(record, for: attachment.key); message = "耳机已确认应用" }
             catch { message = "耳机已确认应用，但本机记录未能保存。" }
@@ -336,6 +372,22 @@ final class HardwareController: ObservableObject {
         } catch {
             message = error.localizedDescription
             throw error
+        }
+    }
+
+    func verifyPendingReceipts(account: String) async {
+        for model in ProductCatalog.headphones {
+            let key = "pendingAck.\(model.id)"
+            guard let sample = UserDefaults.standard.data(forKey: key), OfflinePreset.receiptSample(sample) == sample else { continue }
+            let payload: [String: Any] = ["vendor_id": String(format: "0x%X", model.vendorID),
+                "device_product_id": String(format: "0x%X", model.usbProductID), "product_id": model.id,
+                "hex_data": sample.map { String(format: "%02X", $0) }.joined()]
+            if let result = try? await object("/eq/tuning/decode", payload: payload, account: account),
+               result["cmd"] as? Int == 1, (result["result"] as? [String: Any])?["code"] as? Int == 0,
+               session.subject == account {
+                UserDefaults.standard.set(true, forKey: OfflinePreset.receiptKey(sample, model.id))
+                if UserDefaults.standard.data(forKey: key) == sample { UserDefaults.standard.removeObject(forKey: key) }
+            }
         }
     }
 

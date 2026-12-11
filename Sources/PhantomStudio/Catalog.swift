@@ -21,6 +21,12 @@ struct CatalogGameTag: Codable, Hashable, Sendable {
     }
 }
 
+/// Fields that affect the official USB download independently of its visible filter parameters.
+struct EQDownloadSource: Codable, Hashable, Sendable {
+    let configURL: String?
+    let reportID: Int
+}
+
 /// A published work in Feaulle's model-specific library. A title is never used as an identifier.
 struct CatalogPreset: Identifiable, Codable, Hashable, Sendable {
     let id: String
@@ -45,10 +51,11 @@ struct CatalogPreset: Identifiable, Codable, Hashable, Sendable {
     // from public metadata can still be shown when the DSP parameters are withheld.
     fileprivate let listingUpdatedAt: String?
     fileprivate var detailUpdatedAt: String?
+    fileprivate(set) var downloadSource: EQDownloadSource?
     var updatedAt: String? { [listingUpdatedAt, detailUpdatedAt].compactMap { $0 }.max() }
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, author, summary, tags, publishedGames, isOfficial, downloads, price, curveURL, detailUpdatedAt
+        case id, title, author, summary, tags, publishedGames, isOfficial, downloads, price, curveURL, detailUpdatedAt, downloadSource
         case listingUpdatedAt = "updatedAt"
         case catalogProduct = "productID"
     }
@@ -152,7 +159,10 @@ struct CatalogSceneCategory: Decodable {
 }
 
 fileprivate struct Work: Decodable {
-    struct Product: Decodable { let id: Int }
+    struct Product: Decodable {
+        let id: Int
+        let hidReportId: Int?
+    }
     struct Author: Decodable { let username: String }
     struct Stats: Decodable { let downloads: Int? }
 
@@ -251,6 +261,7 @@ private struct ServerResponse<Value: Decodable>: Decodable {
 // read a configuration. Decode their metadata independently of the filters.
 private struct WorkMetadata: Decodable {
     let id: String
+    let configUrl: String?
     let product: Work.Product
     let price: Double
     let updatedAt: String?
@@ -335,6 +346,9 @@ enum PhantomCatalog {
         for index in refreshed.indices {
             let work = refreshed[index]
             if let last = previous[work.id] {
+                if work.downloadSource == nil && work.updatedAt == last.updatedAt {
+                    refreshed[index].downloadSource = last.downloadSource
+                }
                 refreshed[index].downloads = work.downloads ?? last.downloads
                 if let date = last.updatedAt {
                     refreshed[index].detailUpdatedAt = max(work.detailUpdatedAt ?? date, date)
@@ -429,6 +443,7 @@ enum PhantomCatalog {
                 try Task.checkCancellation()
                 if let metadata {
                     presets[index].detailUpdatedAt = metadata.updatedAt
+                    presets[index].downloadSource = EQDownloadSource(configURL: metadata.configUrl, reportID: metadata.product.hidReportId ?? PhantomHID.report)
                     if !presets[index].isOfficial {
                         if presets[index].downloads == nil { presets[index].downloads = metadata.stats?.downloads }
                     }

@@ -1,3 +1,4 @@
+import {supportsOffline} from './offline.mjs';
 import { sameSettings } from './eq-settings.mjs';
 import {createLibrary} from './library.mjs';
 import {openEditor, openParameters, curveValues} from './editor.mjs';
@@ -380,15 +381,22 @@ async function applyItem(i){
     const s=currentState(), connectionID=s.connectionID;
     if(!s.canWrite||!connectionID)throw new Error(s.description||'未检测到可写入的 USB 耳机。');
     if(s.connectedProductID!==p.id)throw new Error('连接的耳机与此预设的型号不同。');
-    const who=await bridge.account()||await bridge.login();
-    if(!who)throw new Error('请先登录绯乐账号。');
+    const packet=await lib.offlinePacket(i);
+    const who=packet?null:await bridge.account()||await bridge.login();
+    if(!packet&&!who)throw new Error('请先登录绯乐账号。');
     if(!validSelection())return;
     if(!await ask('应用到「'+p.displayName+'」？','「'+i.title+'」将替换耳机中的当前 EQ。','确认应用'))return;
     if(!validSelection()||currentState().connectionID!==connectionID)throw new Error('设备或预设已改变，请重新确认。');
-    if(who!==await bridge.account())throw new Error('绯乐账号已改变，请重新确认。');
+    if(!packet&&who!==await bridge.account())throw new Error('绯乐账号已改变，请重新确认。');
+    const live=lib.presets(p.id).find(row=>row.id===i.id);
+    if(packet){
+      const current=await lib.offlinePacket(live);
+      if(!current || current.hex!==packet.hex || current.reportID!==packet.reportID || !sameSettings(live.settings,settings))
+        throw new Error('预设已更新，请重新确认。');
+    }
     setFeedback(signature,settings,'检查连接…');
     await controller.apply({productID:p.id,title:i.title,selectionKey:target,connectionID,settings,
-      ...(i.source==='preset'?{presetID:i.id}:{})},progress=>setFeedback(signature,settings,progress));
+      ...(i.source==='preset'?{presetID:i.id,offline:packet}:{})},progress=>setFeedback(signature,settings,progress));
     setFeedback(signature,settings,'已应用到耳机','已收到耳机确认。','check');
     feedbackTimer=setTimeout(()=>{if(feedback?.signature===signature){feedback=null;renderHero();}},4500);
   }catch(err){setFeedback(signature,settings,err.unconfirmed?'结果待确认':'重试应用',err.message,'warning');}
@@ -436,7 +444,7 @@ function changeProduct(id){
   if(id===productID)return;
   productID=id;clearQuery();renderPhoto();renderList(true,true);
   if(activeTab==='guide')renderDeviceState();
-  run(()=>syncCatalog(id));
+  if(!fullSync)run(()=>syncCatalog(id));
 }
 function renderDeviceMenu(){
   const menu=$('device-menu');menu.replaceChildren();menu.setAttribute('role','group');menu.setAttribute('aria-label','浏览设备型号');
@@ -487,7 +495,7 @@ async function updateAccount(id,sync=true){
   account=next;accountVersion++;lib.setAccount(next);
   personalMessage=next?'正在读取官网个人配置…':'登录绯乐账号可同步个人配置。';
   if(activeTab==='mine')renderList();
-  refreshSettings();if(next)run(()=>controller.refresh());if(sync&&next)await syncPersonal();
+  refreshSettings();if(next)run(()=>controller.refresh());if(sync&&next){if(fullSync)await fullSync;await syncAll();}
 }
 async function login(){
   const current=await bridge.login();await updateAccount(current);refreshSettings();
@@ -502,7 +510,25 @@ async function syncAll(){
   fullSync=(async()=>{
     const current=await bridge.account();
     await updateAccount(current,false);
-    const checked=await Promise.allSettled([lib.syncAvailability(),syncCatalog(productID),syncPersonal()]);
+    const checked=await Promise.allSettled([lib.syncAvailability(),syncPersonal(),current && controller.verifyPending(current)]);
+    let ready=0,missing=0,failed=0;
+    const ids = [...new Set([productID,...lib.products.filter(p=>supportsOffline(p.id)).map(p=>p.id)])];
+    for(const id of ids){
+      try{
+        const rows=await lib.sync(id);
+        if(id===productID)renderList();
+        if(supportsOffline(id)){
+          const counts=await lib.syncOffline(id,rows);
+          ready+=counts.ready;missing+=counts.missing;
+        }
+      }catch{
+        failed++;
+        for(const row of lib.presets(id))if(await lib.offlinePacket(row))ready++;
+      }
+    }
+    syncMessage='可离线写入 '+ready+' 套'+(missing?' · '+missing+(account?' 套待补齐':' 套需登录同步'):'')+
+      (failed?' · '+failed+' 个型号同步未完成':'')+
+      (lib.syncedAt(productID)?' · 上次更新 '+new Date(lib.syncedAt(productID)).toLocaleString('zh-CN'):'');
     const available=lib.availableProducts;
     if(available.length && !available.some(p=>p.id===productID))changeProduct(available[0].id);
     if(checked[0].status==='rejected')syncMessage+=' · 型号清单同步失败';

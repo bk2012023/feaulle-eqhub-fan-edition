@@ -20,6 +20,7 @@ private struct ApplyChoice: Identifiable {
     let title: String
     let subject: ApplySubject
     let connectionID: UInt64
+    let offline: OfflinePreset?
     var presetID: String? {
         if case .online(let id) = subject.selection { return id }
         return nil
@@ -322,6 +323,10 @@ struct StudioView: View {
     }
 
     private var syncStatus: String {
+        if !library.offlineStatus.isEmpty {
+            let last = library.syncedAt.map { " · 上次更新 " + $0.formatted(date: .abbreviated, time: .shortened) } ?? ""
+            return library.offlineStatus + last
+        }
         if library.syncing { return "正在同步官网预设…" }
         if library.checkingModels { return "正在核对官网型号清单…" }
         if let date = library.syncedAt {
@@ -437,8 +442,9 @@ struct StudioView: View {
             writeFeedback = .failed("预设与当前连接的耳机型号不同。请先切换耳机型号。")
             return
         }
-        let target = ApplyChoice(title: selectedTitle, subject: subject, connectionID: connection)
-        if !hardware.signedIn { afterLogin = target; hardware.signIn() }
+        let offline = library.selectedPreset.flatMap { OfflinePreset.read($0, settings: subject.settings) }
+        let target = ApplyChoice(title: selectedTitle, subject: subject, connectionID: connection, offline: offline)
+        if offline == nil && !hardware.signedIn { afterLogin = target; hardware.signIn() }
         else { confirm = target }
     }
 
@@ -453,8 +459,12 @@ struct StudioView: View {
         writeFeedback = .progress(.connection)
         do {
             if let id = choice.presetID {
+                if let packet = choice.offline {
+                    guard let row = library.selectedPreset, let current = OfflinePreset.read(row, settings: subject.settings),
+                          current.frame == packet.frame, current.reportID == packet.reportID else { throw HardwareIssue("预设已更新，请重新确认。") }
+                }
                 try await hardware.apply(presetID: id, title: choice.title, productID: subject.productID,
-                                         connectionID: choice.connectionID, selectionKey: subject.key, snapshot: subject.settings)
+                                         connectionID: choice.connectionID, selectionKey: subject.key, snapshot: subject.settings, offline: choice.offline)
             } else {
                 try await hardware.apply(custom: subject.settings, title: choice.title, productID: subject.productID,
                                          connectionID: choice.connectionID, selectionKey: subject.key)

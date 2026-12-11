@@ -78,7 +78,8 @@ private struct PersonalCache: Codable {
     @Published var query = ""
     private let directory: URL
     private let defaults: UserDefaults
-    private var activeRefresh: UUID?
+    private var refreshes = [Int: Task<[CatalogPreset], Error>]()
+    @Published private(set) var offlineStatus = ""
     private(set) var personalAccount: String?
     private var personalTicket: UUID?
     private var removedDuringPersonalRefresh = Set<String>()
@@ -239,8 +240,7 @@ private struct PersonalCache: Codable {
 
     private func showProduct(_ id: Int) {
         guard id != activeProductID, ProductCatalog.product(id) != nil else { return }
-        activeRefresh = nil
-        syncing = false
+        syncing = refreshes[id] != nil
         activeProductID = id
         defaults.set(id, forKey: "libraryProductID")
         query = ""
@@ -287,31 +287,70 @@ private struct PersonalCache: Codable {
         recordPresetCounts(confirmed.filter { $0.key != activeProductID })
     }
 
-    func refresh() async {
-        guard activeRefresh == nil else { return }
-        let ticket = UUID()
-        let id = activeProductID
-        activeRefresh = ticket
-        syncing = true
+    @discardableResult
+    func refresh(productID: Int? = nil) async -> [CatalogPreset]? {
+        let id = productID ?? activeProductID
+        if let existing = refreshes[id] { return try? await existing.value }
+        let task = Task { try await PhantomCatalog.sync(productID: id) }
+        refreshes[id] = task
+        if activeProductID == id { syncing = true }
         defer {
-            if activeRefresh == ticket { syncing = false; activeRefresh = nil }
+            refreshes[id] = nil
+            if activeProductID == id { syncing = false }
         }
         do {
-            let fetched = try await PhantomCatalog.sync(productID: id)
-            guard !Task.isCancelled, activeRefresh == ticket, activeProductID == id else { return }
+            let fetched = try await task.value
             let stamp = Date()
             defaults.set(stamp, forKey: "catalogUpdated.\(id)")
-            let wasEmpty = presets.isEmpty
-            presets = fetched
-            syncedAt = stamp
-            libraryError = nil
-            if wasEmpty { choosePopulatedSection() }
-            reconcileSelection()
+            if activeProductID == id {
+                let wasEmpty = presets.isEmpty
+                presets = fetched
+                syncedAt = stamp
+                libraryError = nil
+                if wasEmpty { choosePopulatedSection() }
+                reconcileSelection()
+            }
             recordPresetCounts([id: fetched.count])
+            return fetched
         } catch {
-            guard !Task.isCancelled, activeRefresh == ticket else { return }
-            libraryError = "预设同步未完成。可继续使用已缓存的预设。\n" + error.localizedDescription
+            if activeProductID == id { libraryError = "预设同步未完成。可继续使用已缓存的预设。\n" + error.localizedDescription }
+            return nil
         }
+    }
+
+    func refreshOffline(hardware: HardwareController) async {
+        var ready = 0, missing = 0, failed = 0
+        let current = activeProductID
+        let account = hardware.accountSubject
+        let ids = [current] + OfflinePreset.supportedModels.sorted().filter { $0 != current }
+        for id in ids {
+            guard !Task.isCancelled else { return }
+            guard let rows = await refresh(productID: id) else {
+                failed += 1
+                for row in PhantomCatalog.bundled(productID: id) where row.price == 0 {
+                    if let settings = PhantomCatalog.cachedSettings(for: row), OfflinePreset.read(row, settings: settings) != nil {
+                        ready += 1
+                    }
+                }
+                continue
+            }
+            guard OfflinePreset.supportedModels.contains(id), let model = ProductCatalog.product(id) else { continue }
+            do { try OfflinePreset.reconcile(rows, productID: id) } catch { failed += 1 }
+            for row in rows where row.price == 0 {
+                guard let settings = PhantomCatalog.cachedSettings(for: row) else { missing += 1; continue }
+                do {
+                    _ = try await OfflinePreset.obtain(row, settings: settings) {
+                        guard let account, hardware.accountSubject == account else { throw HardwareIssue("请登录后下载预设。") }
+                        self.offlineStatus = "正在保存 " + model.displayName + " 的预设 · 已就绪 " + String(ready) + " 套"
+                        return try await hardware.fetchOffline(row, settings: settings, account: account)
+                    }
+                    ready += 1
+                } catch { missing += 1 }
+            }
+        }
+        offlineStatus = "可离线写入 \(ready) 套"
+        if missing > 0 { offlineStatus += " · \(missing) 套" + (account == nil ? "需登录同步" : "待补齐") }
+        if failed > 0 { offlineStatus += " · \(failed) 个型号同步未完成" }
     }
 
     private func accountKey(_ account: String) -> String {

@@ -1,5 +1,6 @@
 // The renderer only receives public JSON and account-scoped API results from the desktop bridge.
-import { filterGain } from './eq-settings.mjs';
+import {offlineLibrary} from "./offline.mjs";
+import { filterGain, sameSettings } from './eq-settings.mjs';
 
 const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const remoteID = /^(?:0|[1-9]\d*)$/;
@@ -65,7 +66,7 @@ function catalogItem(raw, product, games, old) {
         author:raw.author?.username ?? '', summary:raw.description ?? '', tags:(raw.scene_categories ?? []).map(t => t.name),
         gameTags, source:'preset', isOfficial:raw.is_official, downloads:raw.stats?.downloads ?? old?.downloads ?? null,
         updatedAt: [revision,old?.updatedAt].filter(Boolean).sort().at(-1) ?? null,
-        listingRevision:revision, detailRevision:old?.detailRevision ?? null,
+        downloadSource: old?.downloadSource, listingRevision:revision, detailRevision:old?.detailRevision ?? null,
         price: raw.price, detailURL:'https://eqhub.feaulle.com/eq/detail/' + raw.id,
         settings: raw.price === 0 && !old?.price && (!revision || revision <= (old?.detailRevision ?? '')) ? old?.settings ?? null : null};
 }
@@ -76,6 +77,7 @@ function applyDetail(item, detail) {
     item.updatedAt = [item.updatedAt,detail.updated_at].filter(Boolean).sort().at(-1) ?? null;
     if (item.price > 0) { item.settings = null; return; }
     if (item.updatedAt && (detail.updated_at ?? '') < item.updatedAt) return;
+    item.downloadSource = {configURL:detail.config_url ?? null,reportID:detail.product.hid_report_id ?? 0x54};
     if (detail.updated_at && detail.updated_at > (item.detailRevision ?? '')) item.settings = null;
     try {
         item.settings = publishedSettings(detail);
@@ -157,7 +159,9 @@ export async function createLibrary(api = window.studio, storage = localStorage)
     const storeListing = id => persist('catalog.'+id,{rows:listings.get(id),syncedAt:syncedAt.get(id)});
     const storePersonal = () => { if (account) cache('account.'+account,personalRows); };
     const productFor = id => { const p = productByID.get(id); requireValue(p,mismatch); return p; };
+    const offline = offlineLibrary(storage);
     const lib = {
+        offlinePacket: row => offline.read(row),
         products,
         get availableProducts() { return products.filter(p => counts[p.id] > 0); },
         syncedAt: id => syncedAt.get(id),
@@ -199,6 +203,29 @@ export async function createLibrary(api = window.studio, storage = localStorage)
                 return rows;
             })().finally(() => pending.delete(id));
             pending.set(id,promise); return promise;
+        },
+        async syncOffline(id,rows) {
+            const subject = account, version = sessionVersion;
+            offline.reconcile(id,rows);
+            let ready = 0, missing = 0;
+            for (const row of rows.filter(row => row.price === 0)) {
+                if (await offline.read(row)) { ready++; continue; }
+                if (!subject || !row.settings) { missing++; continue; }
+                checkAccount(subject,version);
+                try {
+                    const detail = await readPrivate(subject,version,'/frontend/eqs/'+row.id);
+                    requireValue(detail.id === row.id && detail.product?.id === id &&
+                        (detail.price === 0 || typeof detail.price === 'string' && detail.price.trim() && Number(detail.price) === 0) &&
+                        (!row.downloadSource || (row.downloadSource.configURL === (detail.config_url ?? null) &&
+                        row.downloadSource.reportID === (detail.product.hid_report_id ?? 0x54))) &&
+                        sameSettings(publishedSettings(detail),row.settings),changed);
+                    const data = await api.accountRequest({account:subject,path:'/frontend/eqs/download',method:'POST',body:{eq_id:row.id}});
+                    checkAccount(subject,version);
+                    await offline.save(row,data.encode_data,detail.product.hid_report_id ?? 0x54,detail.config_url ?? null);
+                    ready++;
+                } catch { missing++; checkAccount(subject,version); }
+            }
+            return {ready,missing};
         },
         async loadSettings(item) {
             const live = item.source === 'preset' ? lib.presets(item.productID).find(row => row.id === item.id)

@@ -38,6 +38,7 @@ final class WebsiteSyncSchedule: ObservableObject {
     private var subscriptions = Set<AnyCancellable>()
     private var catalogTask: Task<Void, Never>?
     private var deadlineTask: Task<Void, Never>?
+    private var pendingManual = false
     private var refreshAction: (@MainActor () async -> Void)?
     private static let storageKey = "websiteSyncSchedule.v1"
 
@@ -69,9 +70,12 @@ final class WebsiteSyncSchedule: ObservableObject {
             await library.refreshPersonal(account: account, read: hardware.fetchPersonalConfigurations)
         }
         refreshAction = {
-            async let catalog: Void = library.refresh()
+            async let catalog: Void = library.refreshOffline(hardware: hardware)
             async let availability: Void = library.refreshAvailableProducts()
-            if let account = hardware.accountSubject { await refreshPersonal(account) }
+            if let account = hardware.accountSubject {
+                await hardware.verifyPendingReceipts(account: account)
+                await refreshPersonal(account)
+            }
             _ = await (catalog, availability)
         }
         hardware.$connectedProductID.removeDuplicates()
@@ -87,9 +91,12 @@ final class WebsiteSyncSchedule: ObservableObject {
             }
             .store(in: &subscriptions)
         hardware.$accountSubject.removeDuplicates()
-            .sink { account in
+            .sink { [weak self] account in
+                guard let self else { return }
                 library.useAccount(account)
-                if let account { Task { await refreshPersonal(account) } }
+                if account != nil {
+                    if self.isSyncing { self.pendingManual = true } else { self.refresh(.manual) }
+                }
             }
             .store(in: &subscriptions)
         NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
@@ -116,13 +123,17 @@ final class WebsiteSyncSchedule: ObservableObject {
     }
 
     func perform(_ trigger: Trigger, sync: @escaping @MainActor () async -> Void) async {
-        guard !isSyncing, !Task.isCancelled else { return }
+        guard !Task.isCancelled else { return }
+        guard !isSyncing else { return }
         if case .automatic = trigger {
             guard let deadline = nextAutomaticSync, deadline <= now() else { return }
         }
         isSyncing = true
         // A changed deadline or a cancelled caller must not interrupt an in-flight refresh.
-        await Task { await sync() }.value
+        repeat {
+            pendingManual = false
+            await Task { await sync() }.value
+        } while pendingManual
         // A failed attempt also advances the deadline, so waking offline cannot cause an immediate retry loop.
         anchor = now()
         save()

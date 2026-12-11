@@ -12,12 +12,17 @@ struct HeadphoneAttachment: Equatable {
     var locationID: Int? = nil
 
     static func match(vendorID: Int, usbProductID: Int, usbName: String,
-                      products: [FeaulleProduct] = ProductCatalog.headphones) -> Int? {
+                      products: [FeaulleProduct] = ProductCatalog.headphones, allowUSBIdentity: Bool = false) -> Int? {
         // This is the same normalization used by the manufacturer's device picker.
         func normalized(_ s: String) -> String {
             s.lowercased().filter { !($0.isWhitespace || $0 == "-") }
         }
         let name = normalized(usbName)
+        let candidates = products.filter { $0.vendorID == vendorID && $0.usbProductID == usbProductID }
+        if allowUSBIdentity, candidates.count == 1, let model = candidates.first, OfflinePreset.supportedModels.contains(model.id) {
+            if products.contains(where: { normalized($0.shortName) == name && $0.id != model.id }) { return nil }
+            return model.id
+        }
         guard !name.isEmpty else { return nil }
         let matches = products.filter {
             $0.vendorID == vendorID && $0.usbProductID == usbProductID && normalized($0.shortName) == name
@@ -43,7 +48,7 @@ struct HeadphoneAttachment: Equatable {
             guard IORegistryEntryGetRegistryEntryID(service, &identifier) == KERN_SUCCESS else { continue }
             let name = property("USB Product Name") as? String ?? ""
             devices.append(.init(registryID: identifier, vendorID: vid, usbProductID: pid,
-                                 productID: match(vendorID: vid, usbProductID: pid, usbName: name),
+                                 productID: match(vendorID: vid, usbProductID: pid, usbName: name, allowUSBIdentity: true),
                                  serialDigest: serialDigest(property("USB Serial Number") as? String),
                                  locationID: property("locationID") as? Int))
         }

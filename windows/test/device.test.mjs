@@ -27,7 +27,7 @@ class Headphone extends EventTarget {
         assert.equal(data.length,56); assert.equal(data[0],0xaa);
         const cmd=data[3]; this.sent.push(cmd);
         if (this.noAck === cmd) return;
-        const bytes = cmd===3 ? [0xff,0xaa,1,3,0,0x88] : [0xff,0xaa,1,1,1,this.rejectAck?0:1,0x88];
+        const bytes = cmd===3 ? [0xff,0xaa,1,3,0,0x88] : [0xff,0xaa,1,1,1,this.rejectAck?0:1,this.ackCRC??0x88];
         for (const [reportId, frame] of [[0x58,bytes],[0x4b,[0xff,0xaa,1,9,0,0]],[0x4b,bytes]]) {
             const evt = new Event('inputreport');
             const input = this.paddedReports ? new Uint8Array(64) : new Uint8Array(frame.length);
@@ -278,7 +278,7 @@ test('swapping unidentified devices starts the new query while the old query is 
     const second=Object.assign(new Headphone(),{productName:'USB Headset'});
     const entered=deferred(), release=deferred();
     let firstRead=true;
-    const {controller,hid}=rig({target:first,custom:async r=>{
+    const {controller,hid}=rig({target:first,products:[product,{...product,id:9,short_name:'Other'}],custom:async r=>{
         if (firstRead && r.body?.cmd===3) {
             firstRead=false; entered.resolve(); await release.promise;
         }
@@ -302,4 +302,22 @@ test('a new revision of an online preset cannot write against the earlier previe
     await assert.rejects(controller.apply({...choice(),presetID:uuid}),/参数已更新/);
     assert.deepEqual(target.sent,[3]);
     assert.equal(controller.state.confirmed,null);
+});
+
+test('stored official preset writes using USB alone, preserving uncertain results for unknown receipts',async()=>{
+    const {controller,choice,target,calls,account}=rig();
+    account.value=null;
+    target.productName='USB Audio';
+    await controller.start();
+    const offline={id:uuid,productID:6,settings,hex:write,reportID:0x54};
+    const apply=()=>controller.apply({...choice(),presetID:uuid,offline});
+    await assert.rejects(apply(),e=>e.unconfirmed);
+    assert.equal(controller.state.confirmed,null);
+    target.ackCRC=0x2b;
+    await apply();
+    assert.equal(controller.state.confirmed.title,'测试');
+    offline.hex=query;
+    await assert.rejects(apply(),/指令/);
+    assert.deepEqual(target.sent,[1,1]);
+    assert.deepEqual(calls,[]);
 });

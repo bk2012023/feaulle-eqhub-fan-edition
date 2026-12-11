@@ -1,5 +1,6 @@
 // Feaulle supplies the codec, model verification and acknowledgement decoder.
 // WebHID takes the report ID separately from the report data on Windows.
+import {commandBytes,supportsOffline} from './offline.mjs';
 import { publishedSettings } from './library.mjs';
 import { filterGain, sameSettings } from './eq-settings.mjs';
 
@@ -208,7 +209,10 @@ export function createDeviceController({products, bridge = window.studio, onChan
             invalidate();
             device = next;
             if (device) {
-                model = matchedModel(matches(device), device.productName);
+                const candidates = matches(device);
+                model = matchedModel(candidates, device.productName);
+                if (!model && candidates.length === 1 && supportsOffline(candidates[0].id) &&
+                    !matchedModel(models,device.productName)) model = candidates[0];
                 const arrivedAt = arrivals.get(device) ?? clock();
                 arrivals.delete(device);
                 if (receipt) replacementCheck = matchReplacement(device, generation, receipt, arrivedAt);
@@ -322,6 +326,21 @@ export function createDeviceController({products, bridge = window.studio, onChan
         if (frame[4] !== 2 + 6 * bands.length) throw issue('官网返回的频段数量与待应用的配置不符。');
         return [frame,limits.hid_report_id ?? outputID];
     }
+    function receiptSample(ack) {
+        if (ack.length < 7 || ack[4] !== 1 || ack[5] !== 1) return null;
+        return Array.from(ack.slice(0,7),byte => byte.toString(16).padStart(2,'0')).join('');
+    }
+    async function verifyPending(account) {
+        for (const m of models) {
+            const key = 'feaulle.pending-ack.'+m.id, sample = storage?.getItem(key);
+            if (!/^ffaa01010101[0-9a-f]{2}$/.test(sample || '')) continue;
+            const reply = await decode(account,{vendorId:m.vid,productId:m.pid},protocolBytes(sample),m.id);
+            if (reply.cmd === 1 && reply.result?.code === 0 && account === await bridge.account()) {
+                storage.setItem('feaulle.ack.'+m.id+'.'+sample,'1');
+                if (storage.getItem(key) === sample) storage.removeItem(key);
+            }
+        }
+    }
     async function apply(choice, onProgress = () => {}) {
         if (disposed || busy || identification) throw issue('设备正在处理中，请稍后再试。');
         if (!device || !model || model.id !== choice.productID || generation !== choice.connectionID) {
@@ -336,27 +355,39 @@ export function createDeviceController({products, bridge = window.studio, onChan
             onProgress('检查连接');
             await scan();
             targetGuard(target,id);
-            const account = await bridge.account();
-            if (!account) throw issue('请先在绯乐官网登录，完成后即可应用。');
+            const packet = snapshot.offline;
+            if (packet && (packet.productID !== model.id || packet.id !== snapshot.presetID ||
+                !sameSettings(packet.settings,snapshot.settings))) throw issue('离线文件与所选预设不符。');
+            const account = packet ? null : await bridge.account();
+            if (!packet && !account) throw issue('请先在绯乐官网登录，完成后即可应用。');
             targetGuard(target,id);
             await withOpen(target, async reports => {
-                onProgress('确认型号');
-                const data = await call(account,'/eq/tuning/encode',{cmd:3,product_id:snapshot.productID});
-                targetGuard(target,id);
-                const identity = await exchange(target,reports,protocolBytes(data.hex_data),3,outputID,signal,timeoutMs);
-                const info = await decode(account,target,identity,snapshot.productID);
-                const result = info.result, context = info.device_context_token, expires = info.device_context_expires_at;
-                if (info.cmd !== 3 || (result?.code != null && result.code !== 0) || result?.device_info?.product_id !== snapshot.productID ||
-                    result.device_info.product_type !== 'headphone' || typeof context !== 'string' || !context ||
-                    !Number.isInteger(expires) || expires <= Date.now()/1000) throw issue('官网未确认当前耳机与目标型号一致。');
-                targetGuard(target,id);
-                onProgress('获取配置');
-                const [[frame,reportID],physicalID] = await Promise.all([
-                    prepare(snapshot,account,context), physicalIdentity(target)
-                ]);
+                let frame, reportID, expires;
+                if (packet) {
+                    frame = commandBytes(packet,snapshot.settings);
+                    reportID = packet.reportID;
+                } else {
+                    onProgress('确认型号');
+                    const data = await call(account,'/eq/tuning/encode',{cmd:3,product_id:snapshot.productID});
+                    targetGuard(target,id);
+                    const identity = await exchange(target,reports,protocolBytes(data.hex_data),3,outputID,signal,timeoutMs);
+                    const info = await decode(account,target,identity,snapshot.productID);
+                    const result = info.result, context = info.device_context_token;
+                    expires = info.device_context_expires_at;
+                    if (info.cmd !== 3 || (result?.code != null && result.code !== 0) || result?.device_info?.product_id !== snapshot.productID ||
+                        result.device_info.product_type !== 'headphone' || typeof context !== 'string' || !context ||
+                        !Number.isInteger(expires) || expires <= Date.now()/1000) throw issue('官网未确认当前耳机与目标型号一致。');
+                    targetGuard(target,id);
+                    onProgress('获取配置');
+                    [frame,reportID] = await prepare(snapshot,account,context);
+                }
+                const physicalID = await physicalIdentity(target);
                 await scan();
-                if (account !== await bridge.account() || expires <= Date.now()/1000) throw issue('设备或账号授权已变化，请重新确认应用。');
                 targetGuard(target,id);
+                if (!packet) {
+                    if (account !== await bridge.account() || expires <= Date.now()/1000) throw issue('设备或账号授权已变化，请重新确认应用。');
+                    targetGuard(target,id);
+                }
                 let ack, decoded, sent = false;
                 try {
                     onProgress('写入并等待回执');
@@ -369,6 +400,17 @@ export function createDeviceController({products, bridge = window.studio, onChan
                         receipt = writeReceipt;
                     });
                     onProgress('校验回执');
+                    const sample = receiptSample(ack);
+                    if (packet) {
+                        if (!sample) throw issue('耳机未返回接受回执。');
+                        const trusted = (snapshot.productID === 6 && sample === 'ffaa010101012b') ||
+                            storage?.getItem('feaulle.ack.'+snapshot.productID+'.'+sample) === '1';
+                        if (!trusted) {
+                            storage?.setItem('feaulle.pending-ack.'+snapshot.productID,sample);
+                            throw issue('耳机已返回回执，联网同步后可校验此型号的回执。');
+                        }
+                        return;
+                    }
                     decoded = await decode(account,target,ack,snapshot.productID);
                     if (account !== await bridge.account()) throw issue('账号已变化。');
                 } catch (error) {
@@ -378,6 +420,7 @@ export function createDeviceController({products, bridge = window.studio, onChan
                 if (decoded?.cmd !== 1 || !Number.isInteger(decoded?.result?.code)) throw uncertain('未能校验本次写入的耳机回执。');
                 if (decoded.result.code !== 0) throw issue('官网校验返回状态码 ' + decoded.result.code + '，本次应用失败。');
                 if (ack[4] !== 1 || ack[5] !== 1) throw uncertain('耳机未确认应用成功，请核对当前配置。');
+                try { storage?.setItem('feaulle.ack.'+snapshot.productID+'.'+receiptSample(ack),'1'); } catch {}
             });
             const record = {title:snapshot.title,productID:snapshot.productID,selectionKey:snapshot.selectionKey,
                 settings:snapshot.settings ?? null,date:new Date().toISOString()};
@@ -401,7 +444,7 @@ export function createDeviceController({products, bridge = window.studio, onChan
             }
             return refresh();
         },
-        connect,refresh,apply,
+        connect,refresh,apply,verifyPending,
         dispose() {
             disposed = true; receipt = null; invalidate();
             hid?.removeEventListener('connect',hotplug); hid?.removeEventListener('disconnect',hotplug);
