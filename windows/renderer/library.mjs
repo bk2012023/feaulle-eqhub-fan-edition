@@ -216,7 +216,7 @@ export async function createLibrary(api = window.studio, storage = localStorage)
                     const detail = await readPrivate(subject,version,'/frontend/eqs/'+row.id);
                     requireValue(detail.id === row.id && detail.product?.id === id &&
                         (detail.price === 0 || typeof detail.price === 'string' && detail.price.trim() && Number(detail.price) === 0) &&
-                        (!row.downloadSource || (row.downloadSource.configURL === (detail.config_url ?? null) &&
+                        (!row.downloadSource || ((row.downloadSource.configURL ?? '') === (detail.config_url ?? '') &&
                         row.downloadSource.reportID === (detail.product.hid_report_id ?? 0x54))) &&
                         sameSettings(publishedSettings(detail),row.settings),changed);
                     const data = await api.accountRequest({account:subject,path:'/frontend/eqs/download',method:'POST',body:{eq_id:row.id}});

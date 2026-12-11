@@ -232,7 +232,7 @@ final class HardwareController: ObservableObject {
         let product = detail["product"] as? [String: Any]
         let report = product?["hid_report_id"] as? Int ?? PhantomHID.report
         let actual = EQDownloadSource(configURL: detail["config_url"] as? String, reportID: report)
-        if let source, source != actual {
+        if let source, source.reportID != actual.reportID || (source.configURL ?? "") != (actual.configURL ?? "") {
             throw HardwareIssue("官网预设已更新，请重新同步。")
         }
         let data = try await object("/frontend/eqs/download", payload: ["eq_id": presetID], account: account)
