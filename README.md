@@ -2,7 +2,7 @@
 
 <p align="center"><strong>在 macOS、Windows 和 Android 上给绯乐耳机调 EQ</strong></p>
 
-<p align="center"><a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/android-v0.1.11/Feaulle-EQHub-FE-0.1.11-Android.apk"><strong>下载 Android 内测版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.9">桌面版 v1.0.9</a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/blob/main/LICENSE">MIT 许可</a></p>
+<p align="center"><a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.10/Feaulle-EQHub-Fan-Edition-1.0.10-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.10/Feaulle-EQHub-Fan-Edition-1.0.10-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/android-v0.1.11/Feaulle-EQHub-FE-0.1.11-Android.apk"><strong>下载 Android 内测版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.10">桌面版 v1.0.10</a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/blob/main/LICENSE">MIT 许可</a></p>
 
 ## 为什么做这个工具
 
@@ -59,7 +59,7 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 
 ## 桌面版快速开始
 
-1. **安装客户端。** macOS 14 及以上的 Apple Silicon 电脑使用 DMG，打开后将应用拖入「应用程序」。Windows 10 / 11 x64 可运行安装程序，或把[便携版 ZIP](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/Feaulle-EQHub-Fan-Edition-1.0.9-windows-x64.zip)完整解压后运行。
+1. **安装客户端。** macOS 14 及以上的 Apple Silicon 电脑使用 DMG，打开后将应用拖入「应用程序」。Windows 10 / 11 x64 可运行安装程序，或把[便携版 ZIP](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.10/Feaulle-EQHub-Fan-Edition-1.0.10-windows-x64.zip)完整解压后运行。
 2. **选预设。** 初次打开默认为深色。在右上角选型号，到「预设库」点选作品。想看参数时点「曲线与参数」，想改一份时点「微调副本」。
 3. **试听。** 耳机用户接好 USB 后点「应用到耳机」并确认，看到本次写入的绿点后播放熟悉的音乐。幻 MAGIC 用户在客户端选好作品后，点「前往官网调音」。
 
@@ -81,7 +81,7 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 
 **可以调整外观和自启动吗？** 在设置中可选深色、浅色或跟随系统，也可开启「登录时自动启动」。
 
-**为什么两端的安装包大小差很多？** macOS 版直接使用系统自带的 SwiftUI 和 WebKit。Windows 版随 Electron 一起分发 Chromium 和 Node.js，这部分占了安装包的大头。需要核对下载文件时，可使用这版的 [SHA-256 校验清单](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.9/SHA256SUMS.txt)。
+**为什么两端的安装包大小差很多？** macOS 版直接使用系统自带的 SwiftUI 和 WebKit。Windows 版随 Electron 一起分发 Chromium 和 Node.js，这部分占了安装包的大头。需要核对下载文件时，可使用这版的 [SHA-256 校验清单](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.10/SHA256SUMS.txt)。
 
 </details>
 
