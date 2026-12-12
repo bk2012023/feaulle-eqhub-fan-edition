@@ -2,7 +2,7 @@
 
 <p align="center"><strong>在 macOS、Windows 和 Android 上给绯乐耳机调 EQ</strong></p>
 
-<p align="center"><a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.10/Feaulle-EQHub-Fan-Edition-1.0.10-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.10/Feaulle-EQHub-Fan-Edition-1.0.10-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/android-v0.1.11/Feaulle-EQHub-FE-0.1.11-Android.apk"><strong>下载 Android 内测版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.10">桌面版 v1.0.10</a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/blob/main/LICENSE">MIT 许可</a></p>
+<p align="center"><a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.11/Feaulle-EQHub-Fan-Edition-1.0.11-macOS-arm64.dmg"><strong>下载 macOS 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.11/Feaulle-EQHub-Fan-Edition-1.0.11-Windows-x64-Setup.exe"><strong>下载 Windows 版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/android-v0.1.11/Feaulle-EQHub-FE-0.1.11-Android.apk"><strong>下载 Android 内测版</strong></a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.11">桌面版 v1.0.11</a> · <a href="https://github.com/bk2012023/feaulle-eqhub-fan-edition/blob/main/LICENSE">MIT 许可</a></p>
 
 ## 为什么做这个工具
 
@@ -55,11 +55,11 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 
 [![macOS「我的调音」窗口。标注指向「应用到耳机」和列表标题旁的状态，截图时耳机尚未连接。](docs/media/apply-guide.jpg)](docs/media/apply.jpg)
 
-通过 USB 只接一台与所选 EQ 型号匹配的耳机。已同步的免费公开预设可直接离线使用。本机调音和个人配置需联网登录。点「应用到耳机」，核对型号和 EQ 名称，再点「确认应用」。列表标题旁出现绿点和 EQ 名称，表示耳机已确认本次写入。
+通过 USB 只接一台与所选 EQ 型号匹配的耳机。已同步的免费公开预设可直接离线使用。本机调音和官网个人配置首次编码时需联网登录并连接对应耳机，已准备的版本可离线应用。点「应用到耳机」，核对型号和 EQ 名称，再点「确认应用」。列表标题旁出现绿点和 EQ 名称，表示耳机已确认本次写入。
 
 ## 桌面版快速开始
 
-1. **安装客户端。** macOS 14 及以上的 Apple Silicon 电脑使用 DMG，打开后将应用拖入「应用程序」。Windows 10 / 11 x64 可运行安装程序，或把[便携版 ZIP](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.10/Feaulle-EQHub-Fan-Edition-1.0.10-windows-x64.zip)完整解压后运行。
+1. **安装客户端。** macOS 14 及以上的 Apple Silicon 电脑使用 DMG，打开后将应用拖入「应用程序」。Windows 10 / 11 x64 可运行安装程序，或把[便携版 ZIP](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.11/Feaulle-EQHub-Fan-Edition-1.0.11-windows-x64.zip)完整解压后运行。
 2. **选预设。** 初次打开默认为深色。在右上角选型号，到「预设库」点选作品。想看参数时点「曲线与参数」，想改一份时点「微调副本」。
 3. **试听。** 耳机用户接好 USB 后点「应用到耳机」并确认，看到本次写入的绿点后播放熟悉的音乐。幻 MAGIC 用户在客户端选好作品后，点「前往官网调音」。
 
@@ -81,7 +81,7 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 
 **可以调整外观和自启动吗？** 在设置中可选深色、浅色或跟随系统，也可开启「登录时自动启动」。
 
-**为什么两端的安装包大小差很多？** macOS 版直接使用系统自带的 SwiftUI 和 WebKit。Windows 版随 Electron 一起分发 Chromium 和 Node.js，这部分占了安装包的大头。需要核对下载文件时，可使用这版的 [SHA-256 校验清单](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.10/SHA256SUMS.txt)。
+**为什么两端的安装包大小差很多？** macOS 版直接使用系统自带的 SwiftUI 和 WebKit。Windows 版随 Electron 一起分发 Chromium 和 Node.js，这部分占了安装包的大头。需要核对下载文件时，可使用这版的 [SHA-256 校验清单](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.11/SHA256SUMS.txt)。
 
 </details>
 
@@ -89,7 +89,7 @@ Feaulle EQHub (Fan Edition) 基于绯乐官方的「声境」调音服务开发�
 
 - **保存在本机。** 每个型号保留最近一次同步的目录和已取得的公开参数。「设置 → 官网同步」可查看最近同步时间。断网后仍可浏览这些预设、查看曲线、微调并保存副本。收藏和调音副本保存在当前电脑。「保存调音」存下的是本机副本，官网账号中的原作独立保留。
 - **同步官网配置。** 在设置中登录绯乐账号，再点「立即同步」。自动同步可选每小时、每 6 小时或每天，在客户端运行期间生效，也可关闭。要从账号删除一份官网配置，选中那份配置后点「删除官网配置」，再确认「从官网删除」。
-- **离线写入。** 首次联网登录后，点「设置 → 立即同步」。客户端逐套保存影 Phantom、虹 Rainbow 和涟 LIAN III 的免费公开预设，设置中可查看就绪数量。下次同步会核对目录，仅下载新增、变更或缺失的写入文件。断网或重启后，已保存的预设仍可写入匹配的耳机。首次遇到尚未校验的设备回执会显示「结果待确认」。本机微调与账号个人配置仍需在线编码。写入本机副本时，会将这份调音的频段和整体增益发送给官方服务。
+- **离线写入。** 首次联网登录后，点「设置 → 立即同步」。客户端逐套保存影 Phantom、虹 Rainbow 和涟 LIAN III 的免费公开预设，设置中可查看就绪数量。下次同步会核对目录，仅下载新增、变更或缺失的写入文件。断网或重启后，已保存的预设仍可写入匹配的耳机。首次遇到尚未校验的设备回执会显示「结果待确认」。本机调音和官网个人配置首次编码时需联网登录并连接对应耳机，已准备的版本可离线应用。写入本机副本时，会将这份调音的频段和整体增益发送给官方服务。
 
 ## Android 版 · 0.1.11 内测
 

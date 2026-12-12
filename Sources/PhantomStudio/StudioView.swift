@@ -171,7 +171,7 @@ struct StudioView: View {
         }) {
             ConsoleSettings(appearance: $appearance, deviceName: connectedTitle, connectionDescription: hardware.connectionDescription, signedIn: hardware.signedIn,
                             syncing: websiteSync.isSyncing || library.syncing || library.syncingPersonal || library.checkingModels,
-                            status: syncStatus, personalStatus: personalStatus,
+                            status: syncStatus, personalStatus: [personalStatus, library.customOfflineStatus].filter { !$0.isEmpty }.joined(separator: " · "),
                             syncInterval: Binding(get: { websiteSync.interval }, set: websiteSync.setInterval),
                             nextSyncAt: websiteSync.nextAutomaticSync,
                             account: { afterLogin = nil; accountAfterTools = true; showTools = false },
@@ -190,6 +190,7 @@ struct StudioView: View {
                 try await hardware.productResponseCurve(productID: session.productID)
             } : nil) { title, summary, settings in
                 try library.saveDraft(id: session.draftID, title: title, settings: settings, productID: session.productID, summary: summary)
+                Task { await library.prepareCustomFiles(hardware: hardware) }
                 showingGuide = false
             }
             .preferredColorScheme(appearance.scheme)
@@ -442,7 +443,7 @@ struct StudioView: View {
             writeFeedback = .failed("预设与当前连接的耳机型号不同。请先切换耳机型号。")
             return
         }
-        let offline = library.selectedPreset.flatMap { OfflinePreset.read($0, settings: subject.settings) }
+        let offline = library.currentOffline(settings: subject.settings)
         let target = ApplyChoice(title: selectedTitle, subject: subject, connectionID: connection, offline: offline)
         if offline == nil && !hardware.signedIn { afterLogin = target; hardware.signIn() }
         else { confirm = target }
@@ -466,8 +467,11 @@ struct StudioView: View {
                 try await hardware.apply(presetID: id, title: choice.title, productID: subject.productID,
                                          connectionID: choice.connectionID, selectionKey: subject.key, snapshot: subject.settings, offline: choice.offline)
             } else {
+                if let expected = choice.offline {
+                    guard let live = library.currentOffline(settings: subject.settings), live.id == expected.id, live.frame == expected.frame, live.reportID == expected.reportID else { throw HardwareIssue("调音文件已更新，请重新确认。") }
+                }
                 try await hardware.apply(custom: subject.settings, title: choice.title, productID: subject.productID,
-                                         connectionID: choice.connectionID, selectionKey: subject.key)
+                                         connectionID: choice.connectionID, selectionKey: subject.key, offline: choice.offline)
             }
             writeFeedback = .succeeded(hardware.message)
         } catch { writeFeedback = .failure(error) }

@@ -221,7 +221,7 @@ extension LibraryStoreTests {
         library.selection = .personal(remote.id)
         library.remember()
         let reopened = LibraryStore(directory: directory, defaults: defaults)
-        XCTAssertTrue(reopened.visiblePersonal.isEmpty)
+        XCTAssertEqual(reopened.visiblePersonal, [remote], "Offline restart restores only the last active profile")
         reopened.useAccount("A")
         XCTAssertEqual(reopened.selectedPersonal, remote)
         await reopened.refreshPersonal(account: "A") { throw URLError(.notConnectedToInternet) }

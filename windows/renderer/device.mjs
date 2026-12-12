@@ -341,6 +341,35 @@ export function createDeviceController({products, bridge = window.studio, onChan
             }
         }
     }
+    async function authorize(account,target,id,reports,signal,productID) {
+        const data = await call(account,'/eq/tuning/encode',{cmd:3,product_id:productID});
+        targetGuard(target,id);
+        const identity = await exchange(target,reports,protocolBytes(data.hex_data),3,outputID,signal,timeoutMs);
+        const info = await decode(account,target,identity,productID);
+        const result = info.result, context = info.device_context_token;
+        const expires = info.device_context_expires_at;
+        if (info.cmd !== 3 || (result?.code != null && result.code !== 0) || result?.device_info?.product_id !== productID ||
+            result.device_info.product_type !== 'headphone' || typeof context !== 'string' || !context ||
+            !Number.isInteger(expires) || expires <= Date.now()/1000) throw issue('官网未确认当前耳机与目标型号一致。');
+        targetGuard(target,id);
+        return {context,expires};
+    }
+
+    async function prepareCustom(choice,account) {
+        validateSettings(choice.settings);
+        const target=device,id=generation,signal=abort.signal;
+        if (!account || busy || identification || !target || model?.id !== choice.productID) throw issue('联网登录并接上对应耳机后可补齐调音文件。');
+        busy=true; publish();
+        try {
+            return await withOpen(target,async reports => {
+                const auth=await authorize(account,target,id,reports,signal,choice.productID);
+                const [frame,reportID]=await prepare(choice,account,auth.context);
+                if (account !== await bridge.account() || auth.expires <= Date.now()/1000) throw issue('设备或账号授权已变化。');
+                targetGuard(target,id);
+                return {hex:Array.from(frame,b=>b.toString(16).padStart(2,'0')).join(''),reportID};
+            });
+        } finally { busy=false;publish(); }
+    }
     async function apply(choice, onProgress = () => {}) {
         if (disposed || busy || identification) throw issue('设备正在处理中，请稍后再试。');
         if (!device || !model || model.id !== choice.productID || generation !== choice.connectionID) {
@@ -356,7 +385,7 @@ export function createDeviceController({products, bridge = window.studio, onChan
             await scan();
             targetGuard(target,id);
             const packet = snapshot.offline;
-            if (packet && (packet.productID !== model.id || packet.id !== snapshot.presetID ||
+            if (packet && (packet.productID !== model.id || packet.id !== (snapshot.presetID ?? snapshot.customID) ||
                 !sameSettings(packet.settings,snapshot.settings))) throw issue('离线文件与所选预设不符。');
             const account = packet ? null : await bridge.account();
             if (!packet && !account) throw issue('请先在绯乐官网登录，完成后即可应用。');
@@ -368,18 +397,10 @@ export function createDeviceController({products, bridge = window.studio, onChan
                     reportID = packet.reportID;
                 } else {
                     onProgress('确认型号');
-                    const data = await call(account,'/eq/tuning/encode',{cmd:3,product_id:snapshot.productID});
-                    targetGuard(target,id);
-                    const identity = await exchange(target,reports,protocolBytes(data.hex_data),3,outputID,signal,timeoutMs);
-                    const info = await decode(account,target,identity,snapshot.productID);
-                    const result = info.result, context = info.device_context_token;
-                    expires = info.device_context_expires_at;
-                    if (info.cmd !== 3 || (result?.code != null && result.code !== 0) || result?.device_info?.product_id !== snapshot.productID ||
-                        result.device_info.product_type !== 'headphone' || typeof context !== 'string' || !context ||
-                        !Number.isInteger(expires) || expires <= Date.now()/1000) throw issue('官网未确认当前耳机与目标型号一致。');
-                    targetGuard(target,id);
+                    const auth = await authorize(account,target,id,reports,signal,snapshot.productID);
+                    expires = auth.expires;
                     onProgress('获取配置');
-                    [frame,reportID] = await prepare(snapshot,account,context);
+                    [frame,reportID] = await prepare(snapshot,account,auth.context);
                 }
                 const physicalID = await physicalIdentity(target);
                 await scan();
@@ -444,7 +465,7 @@ export function createDeviceController({products, bridge = window.studio, onChan
             }
             return refresh();
         },
-        connect,refresh,apply,verifyPending,
+        connect,refresh,apply,verifyPending,prepareCustom,
         dispose() {
             disposed = true; receipt = null; invalidate();
             hid?.removeEventListener('connect',hotplug); hid?.removeEventListener('disconnect',hotplug);

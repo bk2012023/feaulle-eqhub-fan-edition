@@ -76,10 +76,14 @@ final class WebsiteSyncSchedule: ObservableObject {
                 await hardware.verifyPendingReceipts(account: account)
                 await refreshPersonal(account)
             }
+            await library.prepareCustomFiles(hardware: hardware)
             _ = await (catalog, availability)
         }
         hardware.$connectedProductID.removeDuplicates()
-            .sink { library.connectionChanged(to: $0) }
+            .sink { id in
+                library.connectionChanged(to: id)
+                if id != nil { Task { await library.prepareCustomFiles(hardware: hardware) } }
+            }
             .store(in: &subscriptions)
         library.$activeProductID.removeDuplicates().dropFirst()
             .sink { [weak self] _ in
@@ -90,10 +94,10 @@ final class WebsiteSyncSchedule: ObservableObject {
                 }
             }
             .store(in: &subscriptions)
-        hardware.$accountSubject.removeDuplicates()
+        hardware.$accountSubject
             .sink { [weak self] account in
                 guard let self else { return }
-                library.useAccount(account)
+                if account != nil || hardware.session.resolvedAccount { library.useAccount(account) }
                 if account != nil {
                     if self.isSyncing { self.pendingManual = true } else { self.refresh(.manual) }
                 }

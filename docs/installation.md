@@ -1,6 +1,6 @@
 # 下载和安装
 
-macOS 和 Windows 的安装文件见[桌面版 v1.0.10 发行页](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.10)。Android 当前内测版为 [0.1.11](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/android-v0.1.11)。
+macOS 和 Windows 的安装文件见[桌面版 v1.0.11 发行页](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/v1.0.11)。Android 当前内测版为 [0.1.11](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/android-v0.1.11)。
 
 | 系统 | 文件 | 安装方式 |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ macOS 和 Windows 的安装文件见[桌面版 v1.0.10 发行页](https://github
 
 ## macOS 首次打开时提示「Apple 无法验证」
 
-v1.0.10 采用本地签名，尚未经过 Apple 公证。确认 DMG 来自本项目的 GitHub 发行页后，可在系统设置中单独允许这款应用运行。
+v1.0.11 采用本地签名，尚未经过 Apple 公证。确认 DMG 来自本项目的 GitHub 发行页后，可在系统设置中单独允许这款应用运行。
 
 1. 把应用从 DMG 拖到「应用程序」，再从「应用程序」双击打开。看到「未打开」或「Apple 无法验证」时，点「完成」。
 2. 打开左上角的苹果菜单 ，进入「系统设置 → 隐私与安全性」（部分版本显示「隐私与安全」），向下滚动到「安全性」。
@@ -25,7 +25,7 @@ v1.0.10 采用本地签名，尚未经过 Apple 公证。确认 DMG 来自本项
 
 ## Windows 下载或打开安装程序时出现提示
 
-v1.0.10 的 Windows 安装程序尚未签名。请从本项目发行页下载 `Feaulle-EQHub-Fan-Edition-1.0.10-Windows-x64-Setup.exe`。
+v1.0.11 的 Windows 安装程序尚未签名。请从本项目发行页下载 `Feaulle-EQHub-Fan-Edition-1.0.11-Windows-x64-Setup.exe`。
 
 1. **下载时**，如果 Edge 提示「通常不会下载」，打开下载项的「更多操作」（…），点「保留」。在确认窗口展开「删除」旁的小箭头，选「仍然保留」。部分版本用「显示更多」展开选项。[Edge 下载说明](https://learn.microsoft.com/zh-cn/deployedge/microsoft-edge-security-smartscreen)
 2. **下载完成后**，在文件资源管理器中双击安装包。如果 SmartScreen 显示「Windows 已保护你的电脑」，点「更多信息」（More info），核对文件名，再点「仍要运行」（Run anyway）。
@@ -37,7 +37,7 @@ v1.0.10 的 Windows 安装程序尚未签名。请从本项目发行页下载 `F
 
 桌面两端可以使用同一发行版本的 `SHA256SUMS.txt` 核对下载文件。安卓版使用 [Android 发行页](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/tag/android-v0.1.11)中的 `SHA256SUMS-Android.txt` 核对 APK。
 
-在 macOS 终端运行 `shasum -a 256 文件名`，在 Windows PowerShell 运行 `Get-FileHash -Algorithm SHA256 "文件名"`。将结果与清单中同名文件的校验值比较。[1.0.10 校验清单](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.10/SHA256SUMS.txt)
+在 macOS 终端运行 `shasum -a 256 文件名`，在 Windows PowerShell 运行 `Get-FileHash -Algorithm SHA256 "文件名"`。将结果与清单中同名文件的校验值比较。[1.0.11 校验清单](https://github.com/bk2012023/feaulle-eqhub-fan-edition/releases/download/v1.0.11/SHA256SUMS.txt)
 
 ## 为什么 Windows 版更大？
 

@@ -347,6 +347,7 @@ async function editItem(i){
   if(p.id!==productID)return;
   openEditor({item:prepared,product:p,referenceCurve:()=>lib.referenceCurve(p.id),onSave:draft=>{
     const saved=lib.saveDraft({...draft,productID:p.id});
+    run(prepareCustomFiles);
     if(productID===p.id){cursors.set(p.id+'/mine',itemKey(saved));setTab('mine');renderList();}
   }});
 }
@@ -369,7 +370,7 @@ function setFeedback(signature,settings,label,detail='',symbol='headphones'){
 async function applyItem(i){
   if(writing||currentState().busy)return;
   const signature=focusSignature,target=itemKey(i),p=product();
-  const validSelection=()=>productID===p.id&&itemKey(focusItem)===target&&sameSettings(settingsOf(focusItem),settings);
+  const validSelection=()=>productID===p.id&&itemKey(focusItem)===target&&focusItem?.account===i.account&&sameSettings(settingsOf(focusItem),settings);
   const settings=settingsOf(i);if(!settings)return;
   writing=true;clearTimeout(feedbackTimer);
   try{
@@ -388,7 +389,7 @@ async function applyItem(i){
     if(!await ask('应用到「'+p.displayName+'」？','「'+i.title+'」将替换耳机中的当前 EQ。','确认应用'))return;
     if(!validSelection()||currentState().connectionID!==connectionID)throw new Error('设备或预设已改变，请重新确认。');
     if(!packet&&who!==await bridge.account())throw new Error('绯乐账号已改变，请重新确认。');
-    const live=lib.presets(p.id).find(row=>row.id===i.id);
+    const live=i.source==='preset'?lib.presets(p.id).find(row=>row.id===i.id):focusItem;
     if(packet){
       const current=await lib.offlinePacket(live);
       if(!current || current.hex!==packet.hex || current.reportID!==packet.reportID || !sameSettings(live.settings,settings))
@@ -396,15 +397,18 @@ async function applyItem(i){
     }
     setFeedback(signature,settings,'检查连接…');
     await controller.apply({productID:p.id,title:i.title,selectionKey:target,connectionID,settings,
-      ...(i.source==='preset'?{presetID:i.id,offline:packet}:{})},progress=>setFeedback(signature,settings,progress));
+      offline:packet,...(i.source==='preset'?{presetID:i.id}:{customID:i.id})},progress=>setFeedback(signature,settings,progress));
     setFeedback(signature,settings,'已应用到耳机','已收到耳机确认。','check');
     feedbackTimer=setTimeout(()=>{if(feedback?.signature===signature){feedback=null;renderHero();}},4500);
   }catch(err){setFeedback(signature,settings,err.unconfirmed?'结果待确认':'重试应用',err.message,'warning');}
   finally{writing=false;renderHero();renderDeviceState();}
 }
+let customConnection=null;
 function renderDeviceState(){
   if(!controller||!lib)return;
   const d=currentState(), rec=d.confirmed||d.lastWrite, online=d.connectedProductID!=null;
+  const connection=d.canWrite?d.connectionID:null;
+  if(customConnection!==connection){customConnection=connection;if(connection)queueMicrotask(()=>run(prepareCustomFiles));}
   const matched=online && rec?.productID===d.connectedProductID;
   const status=$('eq-status');
   const title=!online?'等待耳机连接':matched?rec.title:'待确认';
@@ -479,6 +483,18 @@ async function syncCatalog(id){
   }
   refreshSettings();
 }
+let customPreparing=false, customRetry=false, customStatus='';
+async function prepareCustomFiles() {
+  if(customPreparing){customRetry=true;return;}
+  customPreparing=true;
+  try {
+    do {
+      customRetry=false;
+      customStatus=await lib.prepareCustomFiles(currentState().connectedProductID,controller.prepareCustom);
+      refreshSettings();
+    } while(customRetry);
+  } finally {customPreparing=false;}
+}
 async function syncPersonal(){
   if(!account){personalMessage='登录绯乐账号可同步个人配置。';refreshSettings();return;}
   const generation=accountVersion;
@@ -491,6 +507,7 @@ async function syncPersonal(){
 }
 async function updateAccount(id,sync=true){
   const next=id==null?null:String(id);
+  if(next || await bridge.accountKnown()){setPref('offlineProfile',next || '');lib.setAccount(next);}
   if(account===next)return;
   account=next;accountVersion++;lib.setAccount(next);
   personalMessage=next?'正在读取官网个人配置…':'登录绯乐账号可同步个人配置。';
@@ -531,6 +548,7 @@ async function syncAll(){
       (lib.syncedAt(productID)?' · 上次更新 '+new Date(lib.syncedAt(productID)).toLocaleString('zh-CN'):'');
     const available=lib.availableProducts;
     if(available.length && !available.some(p=>p.id===productID))changeProduct(available[0].id);
+    await prepareCustomFiles();
     if(checked[0].status==='rejected')syncMessage+=' · 型号清单同步失败';
     if($('device-menu').matches(':popover-open'))renderDeviceMenu();
   })();
@@ -539,7 +557,7 @@ async function syncAll(){
 }
 function refreshSettings(){
   $('account-status').textContent=account?'已登录':'尚未登录';$('account').textContent=account?'查看账号':'登录';
-  $('sync-status').textContent=[syncMessage,personalMessage].filter(Boolean).join('\n');
+  $('sync-status').textContent=[syncMessage,personalMessage,customStatus].filter(Boolean).join('\n');
   $('device-status').textContent=currentState().description||'等待耳机连接';
 }
 async function openSettings(){
@@ -557,6 +575,7 @@ async function init(){
   const version = await bridge.getVersion();
   for (const label of document.querySelectorAll('.client-version')) label.textContent = '版本 ' + version;
   lib=await createLibrary();
+  lib.setAccount(getPref('offlineProfile','') || null);
   const preferred=Number(getPref('device','6'));
   productID=lib.availableProducts.find(p=>p.id===preferred)?.id??lib.availableProducts.find(p=>p.id===6)?.id??lib.availableProducts[0]?.id??6;
   controller=createDeviceController({products:lib.products,bridge,onChange:renderDeviceState});

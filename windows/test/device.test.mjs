@@ -321,3 +321,20 @@ test('stored official preset writes using USB alone, preserving uncertain result
     assert.deepEqual(target.sent,[1,1]);
     assert.deepEqual(calls,[]);
 });
+
+test('prepare a personal command without applying, then write it without any network request',async()=>{
+    const {controller,choice,target,calls,account}=rig();
+    await controller.start();
+    target.ackCRC=0x2b;
+    const request=choice(), packet=await controller.prepareCustom(request,'A');
+    assert.deepEqual(target.sent,[3]);
+    const before=calls.length;
+    account.value=null;
+    const offline={...packet,id:'mine',productID:6,settings:request.settings};
+    await controller.apply({...request,customID:'mine',offline});
+    assert.deepEqual(target.sent,[3,1]);
+    assert.equal(calls.length,before);
+    assert.equal(controller.state.confirmed.title,request.title);
+    await assert.rejects(controller.apply({...request,customID:'mine',offline,settings:{...settings,preamp:-5}}),/不符/);
+    assert.deepEqual(target.sent,[3,1]);
+});

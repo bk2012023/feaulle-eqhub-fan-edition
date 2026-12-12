@@ -8,7 +8,7 @@ import {curveValues} from '../renderer/editor.mjs';
 const resources = async name => JSON.parse(await readFile(new URL('../../Sources/PhantomStudio/Resources/'+name,import.meta.url)));
 function storage() {
     const values = new Map();
-    return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
+    return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
 }
 const page = (items,total=items.length,has_more=false) => ({items,total,has_more});
 const id1 = '00000000-0000-4000-8000-000000000001', id2 = '00000000-0000-4000-8000-000000000002';
@@ -178,4 +178,18 @@ test('initial download, incremental changes, restart, revocation and retry use o
     await lib.syncOffline(6,[{...rows[0],price:1}]);
     assert.equal(await lib.offlinePacket(rows[0]),null);
     assert.equal(await lib.offlinePacket(rows[1]),null);
+});
+
+test('offline draft commands survive restart and edits invalidate the old command',async()=>{
+    const backing=storage(), api={resources}, lib=await createLibrary(api,backing);
+    lib.setAccount('A');
+    const draft=lib.saveDraft({productID:6,title:'copy',settings:{preamp:0,bands:[{type:'peak',frequency:80,q:1,gain:2}]}});
+    let preparations=0;
+    const encode=async()=>{preparations++;return {hex:'aaff010108000000000000000000',reportID:84};};
+    await lib.prepareCustomFiles(6,encode);await lib.prepareCustomFiles(6,encode);
+    assert.equal(preparations,1);
+    const reopened=await createLibrary(api,backing);
+    assert.ok(await reopened.offlinePacket(reopened.drafts(6)[0]));
+    const edited=reopened.saveDraft({...draft,settings:{...draft.settings,preamp:-1}});
+    assert.equal(await reopened.offlinePacket(edited),null);
 });

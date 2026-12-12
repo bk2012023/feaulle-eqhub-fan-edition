@@ -33,13 +33,19 @@ struct OfflinePreset: Codable {
     }
 
     static func read(_ row: CatalogPreset, settings: EQSettings, in directory: URL = directory) -> Self? {
-        guard let url = location(row, in: directory), let data = try? Data(contentsOf: url),
+        guard let url = location(row, in: directory), let packet = readFile(url),
+              packet.id == row.id, packet.productID == row.productID,
+              (row.downloadSource.map { $0.reportID == packet.reportID && ($0.configURL ?? "") == (packet.configURL ?? "") } ?? (packet.revision == row.updatedAt)),
+              packet.settings == settings else { return nil }
+        return packet
+    }
+
+    static func readFile(_ url: URL) -> Self? {
+        guard let data = try? Data(contentsOf: url),
               let envelope = try? JSONDecoder().decode(Envelope.self, from: data),
               envelope.digest == Data(SHA256.hash(data: envelope.payload)),
               let packet = try? JSONDecoder().decode(Self.self, from: envelope.payload),
-              packet.id == row.id, packet.productID == row.productID,
-              (row.downloadSource.map { $0.reportID == packet.reportID && ($0.configURL ?? "") == (packet.configURL ?? "") } ?? (packet.revision == row.updatedAt)),
-              packet.settings == settings, (try? packet.validate()) != nil else { return nil }
+              (try? packet.validate()) != nil else { return nil }
         return packet
     }
 
@@ -55,6 +61,10 @@ struct OfflinePreset: Codable {
     func save(for row: CatalogPreset, in directory: URL = directory) throws {
         guard let url = Self.location(row, in: directory), row.id == id, row.productID == productID,
               row.updatedAt == revision else { throw HardwareIssue("预设已更新，请重新同步。") }
+        try writeFile(url)
+    }
+
+    func writeFile(_ url: URL) throws {
         try validate()
         let payload = try JSONEncoder().encode(self)
         let data = try JSONEncoder().encode(Envelope(payload: payload, digest: Data(SHA256.hash(data: payload))))

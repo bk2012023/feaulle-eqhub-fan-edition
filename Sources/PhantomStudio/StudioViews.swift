@@ -105,7 +105,7 @@ struct DraftEditorSheet: View {
                     Label(errorText, systemImage: "exclamationmark.circle")
                         .font(.callout).foregroundStyle(palette.text)
                 } else {
-                    Label("保存在此 Mac 上", systemImage: "internaldrive")
+                    Label("保存后，点「应用到耳机」即可听到修改。", systemImage: "internaldrive")
                         .font(.callout).foregroundStyle(palette.subtle)
                 }
                 Spacer()

@@ -201,7 +201,7 @@ export function openEditor({item,product,referenceCurve,onSave}) {
     summary.rows=2; summary.placeholder='记录调音思路、适用场景或试听感受（选填）'; summary.value=initialSummary;
     notes.append(el('strong','','作者说明'),summary);
     body.append(graph.frame,mountConsole(settings,graph.draw),notes);
-    const foot = el('div','eq-sheet-foot'), status = el('small','','保存在此电脑上'); status.setAttribute('role','status');
+    const foot = el('div','eq-sheet-foot'), status = el('small','','保存后，点「应用到耳机」即可听到修改。'); status.setAttribute('role','status');
     const save = action('保存调音',commit,'eq-default');
     foot.append(status,action('取消',requestClose),save); dialog.append(foot);
     let busy = false, discarding = false;
@@ -239,7 +239,7 @@ export function openEditor({item,product,referenceCurve,onSave}) {
     });
     dialog.showModal();
     if (referenceCurve) Promise.resolve().then(referenceCurve).then(pairs=>{ if (dialog.open) graph.setMeasurement(pairs); }).catch(err=>{
-        if (dialog.open && status.textContent==='保存在此电脑上') status.textContent = err.message || '暂未获取型号原始曲线。';
+        if (dialog.open && status.textContent==='保存后，点「应用到耳机」即可听到修改。') status.textContent = err.message || '暂未获取型号原始曲线。';
     });
     return dialog;
 }

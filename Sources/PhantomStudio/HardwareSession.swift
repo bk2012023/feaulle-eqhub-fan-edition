@@ -10,6 +10,7 @@ final class HardwareSession: NSObject, WKNavigationDelegate {
     var onChange: ((String?) -> Void)?
     var onLoadFailure: ((String) -> Void)?
     private(set) var subject: String?
+    private(set) var resolvedAccount = false
     private var loaded = false
     private var wantsLogin = false
     private var checking = false
@@ -54,7 +55,9 @@ final class HardwareSession: NSObject, WKNavigationDelegate {
         guard let result = try? await web.callAsyncJavaScript(source, arguments: ["ask": wantsLogin], in: nil, contentWorld: .page) as? String else { return }
         let next = result.isEmpty ? nil : result
         if next != nil { wantsLogin = false }
-        if next != subject { subject = next; onChange?(next) }
+        let first = !resolvedAccount
+        resolvedAccount = true
+        if first || next != subject { subject = next; onChange?(next) }
     }
 
     func endLoginPrompt() { wantsLogin = false }
@@ -144,6 +147,7 @@ final class HardwareSession: NSObject, WKNavigationDelegate {
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         loaded = false
+        resolvedAccount = false
         subject = nil
         onChange?(nil)
         web.load(URLRequest(url: origin))

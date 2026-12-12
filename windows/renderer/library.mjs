@@ -162,6 +162,24 @@ export async function createLibrary(api = window.studio, storage = localStorage)
     const offline = offlineLibrary(storage);
     const lib = {
         offlinePacket: row => offline.read(row),
+        async prepareCustomFiles(productID, encode) {
+            const subject = account, version = sessionVersion;
+            const current = () => [...drafts,...personalRows];
+            const rows = current();
+            let ready = 0, failure = '';
+            for (const row of rows) {
+                if (await offline.read(row)) { ready++; continue; }
+                if (!subject || productID !== row.productID || failure) continue;
+                try {
+                    const packet = await encode(row,subject);
+                    checkAccount(subject,version);
+                    if (!current().some(r=>keyFor(r)===keyFor(row) && r.account===row.account && sameSettings(r.settings,row.settings))) continue;
+                    await offline.save(row,packet.hex,packet.reportID,null);
+                    ready++;
+                } catch (err) { failure = err.message; }
+            }
+            return rows.length ? '我的调音可离线写入 '+ready+'/'+rows.length+' 套'+(ready<rows.length?' · '+(failure||'联网登录并接上对应耳机后可补齐'):'') : '';
+        },
         products,
         get availableProducts() { return products.filter(p => counts[p.id] > 0); },
         syncedAt: id => syncedAt.get(id),
@@ -260,7 +278,7 @@ export async function createLibrary(api = window.studio, storage = localStorage)
         deleteDraft(item) {
             requireValue(item.source === 'draft','请选择本机调音。');
             const next = drafts.filter(row => keyFor(row) !== keyFor(item));
-            persist('drafts',next); drafts = next;
+            persist('drafts',next); drafts = next; offline.remove(item);
         },
         setAccount(subject) {
             const next = subject == null || subject === '' ? null : String(subject);
@@ -308,6 +326,7 @@ export async function createLibrary(api = window.studio, storage = localStorage)
                     && personalTitle(raw,professional) === item.title,'官网配置的名称或型号已更改，请同步后重新确认。');
                 await readPrivate(subject,version,professional ? '/frontend/personal/eqs/'+id : detailPath(id,false),'DELETE');
                 personalVersion++;
+                offline.remove(item);
                 personalRows = personalRows.filter(row => row.id !== item.id);
                 storePersonal();
             } finally { deleting.delete(key); }

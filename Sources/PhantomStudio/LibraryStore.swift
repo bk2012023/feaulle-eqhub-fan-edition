@@ -133,6 +133,7 @@ private struct PersonalCache: Codable {
             default: selection = .online(previous)
             }
         }
+        useAccount(defaults.string(forKey: "lastOfflineProfile"))
         choosePopulatedSection()
         reconcileSelection()
     }
@@ -353,6 +354,66 @@ private struct PersonalCache: Codable {
         if failed > 0 { offlineStatus += " · \(failed) 个型号同步未完成" }
     }
 
+    private struct CustomTarget {
+        let key: String
+        let product: Int
+        let settings: EQSettings
+    }
+
+    private func customTargets() -> [CustomTarget] {
+        var rows = storedDrafts.map { CustomTarget(key: "local:" + $0.id.uuidString, product: $0.productID, settings: $0.settings) }
+        if let account = personalAccount {
+            rows += personalConfigurations.map { CustomTarget(key: "personal:" + accountKey(account) + ":" + $0.id, product: $0.productID, settings: $0.settings) }
+        }
+        return rows
+    }
+
+    private func customFile(_ key: String) -> URL {
+        directory.appendingPathComponent("CustomEQ-v1").appendingPathComponent(accountKey(key) + ".eq")
+    }
+
+    func currentOffline(settings: EQSettings) -> OfflinePreset? {
+        if let row = selectedPreset { return OfflinePreset.read(row, settings: settings) }
+        let key: String
+        if let draft = selectedDraft { key = "local:" + draft.id.uuidString }
+        else if let row = selectedPersonal, let account = personalAccount { key = "personal:" + accountKey(account) + ":" + row.id }
+        else { return nil }
+        guard let packet = OfflinePreset.readFile(customFile(key)), packet.id == key,
+              packet.productID == activeProductID, packet.settings == settings else { return nil }
+        return packet
+    }
+
+    @Published private(set) var customOfflineStatus = ""
+    private var preparingCustom = false
+    private var retryCustom = false
+
+    func prepareCustomFiles(hardware: HardwareController) async {
+        if preparingCustom { retryCustom = true; return }
+        preparingCustom = true
+        defer { preparingCustom = false }
+        repeat {
+            retryCustom = false
+            let rows = customTargets()
+            var ready = 0
+            var failure: String?
+            for row in rows {
+                let file = customFile(row.key)
+                if let packet = OfflinePreset.readFile(file), packet.id == row.key, packet.settings == row.settings, packet.productID == row.product {
+                    ready += 1; continue
+                }
+                guard failure == nil, let account = hardware.accountSubject, hardware.canWrite, hardware.connectedProductID == row.product else { continue }
+                do {
+                    let packet = try await hardware.prepareCustom(row.settings, key: row.key, productID: row.product, account: account)
+                    guard account == hardware.accountSubject, customTargets().contains(where: { $0.key == row.key && $0.product == row.product && $0.settings == row.settings }) else { continue }
+                    try packet.writeFile(file)
+                    ready += 1
+                } catch { failure = error.localizedDescription }
+            }
+            customOfflineStatus = rows.isEmpty ? "" : "我的调音可离线写入 " + String(ready) + "/" + String(rows.count) + " 套"
+            if ready < rows.count { customOfflineStatus += " · " + (failure ?? "联网登录并接上对应耳机后可补齐") }
+        } while retryCustom
+    }
+
     private func accountKey(_ account: String) -> String {
         SHA256.hash(data: Data(account.utf8)).map { String(format: "%02x", $0) }.joined()
     }
@@ -382,6 +443,7 @@ private struct PersonalCache: Codable {
         removedDuringPersonalRefresh.removeAll()
         syncingPersonal = false
         personalAccount = account
+        defaults.set(account, forKey: "lastOfflineProfile")
         personalError = nil
         let cached = account.flatMap { try? readPersonalCache($0) }
         personalConfigurations = cached?.configurations ?? []
@@ -458,6 +520,7 @@ private struct PersonalCache: Codable {
                 cache.configurations.removeAll { $0.id.lowercased() == id }
             }
             try writePersonalCache(cache, account: account)
+            try? FileManager.default.removeItem(at: customFile("personal:" + accountKey(account) + ":" + configuration.id))
         } catch {
             // A stale, unwritable cache must not bring this record back at the next offline launch.
             let key = personalCacheName(account) + ".deleted"
@@ -498,6 +561,7 @@ private struct PersonalCache: Codable {
         let remaining = storedDrafts.filter { $0.id != id }
         try write(remaining, name: "drafts.json")
         storedDrafts = remaining
+        try? FileManager.default.removeItem(at: customFile("local:" + id.uuidString))
         if selection == .local(id) {
             let siblings = drafts
             selection = siblings.isEmpty ? personalForProduct.first.map { .personal($0.id) } : .local(siblings[min(oldIndex, siblings.count - 1)].id)

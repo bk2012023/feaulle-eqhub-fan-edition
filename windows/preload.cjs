@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('studio', {
   publicRequest: invoke('publicRequest'),
   accountRequest: invoke('accountRequest'),
   account: invoke('account'),
+  accountKnown: invoke('accountKnown'),
   login: invoke('login'),
   openExternal: invoke('openExternal'),
   getLaunchAtLogin: invoke('getLaunchAtLogin'),

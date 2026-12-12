@@ -22,16 +22,9 @@ enum EQWriteStage: String, CaseIterable {
 /// transfer alone does not prove the EQ was accepted by the DSP.
 @MainActor
 enum PhantomWriteTransaction {
-    static func run(
-        productID: Int = 6,
-        infoFrame: () async throws -> Data,
-        exchange: (Data, UInt8) async throws -> Data,
-        decode: (Data) async throws -> [String: Any],
-        prepare: (String) async throws -> Data,
-        accountCurrent: () -> Bool,
-        status: (EQWriteStage) -> Void
-    ) async throws {
-        status(.identifying)
+    static func authorize(productID: Int, infoFrame: () async throws -> Data,
+                          exchange: (Data, UInt8) async throws -> Data,
+                          decode: (Data) async throws -> [String: Any]) async throws -> (String, TimeInterval) {
         let query = try await infoFrame()
         try Task.checkCancellation()
         let infoReport: Data
@@ -49,6 +42,20 @@ enum PhantomWriteTransaction {
               expires.isFinite, expires.rounded() == expires, expires > Date().timeIntervalSince1970 else {
             throw HardwareIssue("绯乐服务未确认当前耳机与目标型号一致，请重新连接后重试。")
         }
+        return (context, expires)
+    }
+
+    static func run(
+        productID: Int = 6,
+        infoFrame: () async throws -> Data,
+        exchange: (Data, UInt8) async throws -> Data,
+        decode: (Data) async throws -> [String: Any],
+        prepare: (String) async throws -> Data,
+        accountCurrent: () -> Bool,
+        status: (EQWriteStage) -> Void
+    ) async throws {
+        status(.identifying)
+        let (context, expires) = try await authorize(productID: productID, infoFrame: infoFrame, exchange: exchange, decode: decode)
         status(.preparing)
         let frame = try await prepare(context)
         try Task.checkCancellation()

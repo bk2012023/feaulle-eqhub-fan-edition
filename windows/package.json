@@ -3,7 +3,7 @@
   "name": "feaulle-eqhub-fan-edition",
   "productName": "Feaulle EQHub (Fan Edition)",
   "description": "适用于绯乐耳机的独立 EQ 客户端",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "private": true,
   "main": "main.cjs",
   "scripts": {

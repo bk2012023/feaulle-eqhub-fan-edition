@@ -40,15 +40,19 @@ function showMain() {
   main.show();
   main.focus();
 }
+let accountResolved = false;
 function publishAccount(id) {
-  if (accountId === id) return;
+  const first = !accountResolved;
+  accountResolved = true;
+  if (!first && accountId === id) return;
   accountId = id;
   if (main && !main.isDestroyed()) main.webContents.send('studio:accountChanged', id);
 }
 async function account() {
   const web = vendor?.webContents;
   if (!web || web.isDestroyed() || new URL(web.getURL() || 'about:blank').origin !== site) return accountId;
-  const id = await web.executeJavaScript('(' + readAccount.toString() + ')()').catch(() => null);
+  const id = await web.executeJavaScript('location.origin === '+JSON.stringify(site)+' ? (' + readAccount.toString() + ')() : undefined').catch(() => undefined);
+  if (id === undefined) return accountId;
   publishAccount(typeof id === 'string' ? id : null);
   return accountId;
 }
@@ -177,6 +181,7 @@ async function launch() {
   });
   const products = JSON.parse(await readFile(path.join(assetRoot,'feaulle-products.json'),'utf8'));
   configureDevices(session.defaultSession, products);
+  handle('accountKnown', () => accountResolved);
   handle('getVersion', () => app.getVersion());
   handle('deviceIdentity', createIdentityReader(products));
   handle('resources', async name => {

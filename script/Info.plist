@@ -8,8 +8,8 @@
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>Phantom</string>
 <key>CFBundleIconName</key><string>Phantom</string>
-<key>CFBundleShortVersionString</key><string>1.0.10</string>
-<key>CFBundleVersion</key><string>37</string>
+<key>CFBundleShortVersionString</key><string>1.0.11</string>
+<key>CFBundleVersion</key><string>40</string>
 <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
 <key>CFBundleLocalizations</key><array><string>zh-Hans</string></array>
 <key>NSPrincipalClass</key><string>NSApplication</string>

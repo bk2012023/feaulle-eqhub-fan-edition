@@ -1,11 +1,16 @@
-// A downloaded command is usable only with the exact public preset it was fetched for.
+// Bind vendor commands to their source, device and exact parameter snapshot.
 import {sameSettings} from './eq-settings.mjs';
 
 const prefix = 'feaulle.offline-eq.v1.';
-const key = row => prefix + row.productID + '.' + row.id;
+const custom = row => row?.source === 'draft' || (row?.source === 'personal' && !!row.account);
+const key = row => custom(row) ? 'feaulle.custom-eq.v1.' + JSON.stringify([row.source,row.account ?? null,row.productID,row.id])
+    : prefix + row.productID + '.' + row.id;
 export const supportsOffline = id => [5,6,8].includes(id);
-const eligible = row => row?.source === 'preset' && supportsOffline(row.productID) && row.price === 0
-    && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(row.id) && row.settings?.bands?.length > 0;
+function eligible(row) {
+    if (!row || !supportsOffline(row.productID) || !row.settings?.bands?.length) return false;
+    if (custom(row)) return typeof row.id === 'string' && !!row.id;
+    return row.source === 'preset' && row.price === 0 && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(row.id);
+}
 
 export function commandBytes(packet, settings) {
     const hex = packet.hex;
@@ -30,7 +35,7 @@ export function offlineLibrary(storage) {
             const value = JSON.parse(storage.getItem(key(row)));
             if (!value || value.sum !== await digest(value.payload)) return null;
             const packet = JSON.parse(value.payload);
-            if (packet.id !== row.id || packet.productID !== row.productID || (row.downloadSource ? (packet.reportID !== row.downloadSource.reportID ||
+            if (packet.id !== row.id || packet.productID !== row.productID || (custom(row) ? packet.ownerKey !== key(row) : row.downloadSource ? (packet.reportID !== row.downloadSource.reportID ||
                 (packet.configURL ?? '') !== (row.downloadSource.configURL ?? '')) : packet.revision !== row.updatedAt) ||
                 !sameSettings(packet.settings,row.settings)) return null;
             commandBytes(packet,row.settings);
@@ -39,7 +44,7 @@ export function offlineLibrary(storage) {
     }
     async function save(row, hex, reportID, configURL) {
         if (!eligible(row)) throw Error('此作品没有公开的耳机配置。');
-        const packet = {id:row.id,productID:row.productID,revision:row.updatedAt,settings:row.settings,configURL,
+        const packet = {ownerKey:custom(row) ? key(row) : undefined,id:row.id,productID:row.productID,revision:row.updatedAt,settings:row.settings,configURL,
             hex:typeof hex === 'string' ? hex.replace(/[ \t\r\n]/g,'') : null, reportID};
         commandBytes(packet,row.settings);
         const payload = JSON.stringify(packet);
@@ -52,5 +57,5 @@ export function offlineLibrary(storage) {
             if (name?.startsWith(prefix+id+'.') && !keep.has(name)) storage.removeItem(name);
         }
     }
-    return {read,save,reconcile};
+    return {read,save,reconcile,remove:row => storage.removeItem(key(row))};
 }

@@ -239,7 +239,41 @@ final class HardwareController: ObservableObject {
         return (try Self.bytes(data["encode_data"]), actual)
     }
 
-    func apply(custom settings: EQSettings, title: String, productID: Int, connectionID: UInt64, selectionKey: String) async throws {
+    func apply(custom settings: EQSettings, title: String, productID: Int, connectionID: UInt64, selectionKey: String, offline: OfflinePreset? = nil) async throws {
+        if let offline {
+            guard offline.productID == productID, offline.settings == settings else { throw HardwareIssue("离线调音文件已过期。") }
+            try offline.validate()
+        }
+        try await perform(title: title, productID: productID, connectionID: connectionID, selectionKey: selectionKey, settings: settings, offline: offline) { account, context in
+            try await self.encodeCustom(settings, productID: productID, account: account, context: context)
+        }
+    }
+
+    /// Obtain the vendor's encoder context using the read-only identification command.
+    func prepareCustom(_ settings: EQSettings, key: String, productID: Int, account: String) async throws -> OfflinePreset {
+        refreshDevice()
+        guard !busy, signedIn, account == session.subject, connectedProductID == productID, canWrite,
+              attachments.count == 1, let attachment = attachments.first,
+              let target = PhantomHID.candidates(for: attachment).first else {
+            throw HardwareIssue("请联网登录并连接对应耳机，再同步离线调音文件。")
+        }
+        busy = true
+        defer { busy = false }
+        try target.open()
+        defer { target.close() }
+        let (context, expires) = try await PhantomWriteTransaction.authorize(productID: productID, infoFrame: {
+            let data = try await self.object("/eq/tuning/encode", payload: ["cmd": 3, "product_id": productID], account: account)
+            return try Self.bytes(data["hex_data"])
+        }, exchange: { try await target.exchange(frame: $0, command: $1) },
+        decode: { try await self.decode($0, for: attachment, productID: productID, account: account) })
+        let packet = try await encodeCustom(settings, productID: productID, account: account, context: context)
+        guard session.subject == account, HeadphoneAttachment.scan() == [attachment], expires > Date().timeIntervalSince1970 else {
+            throw HardwareIssue("设备或账号已变化，请重新同步。")
+        }
+        return OfflinePreset(id: key, productID: productID, revision: nil, settings: settings, frame: packet.0, reportID: packet.1)
+    }
+
+    private func encodeCustom(_ settings: EQSettings, productID: Int, account: String, context: String) async throws -> (Data, Int) {
         let types: [EQFilterType: Int] = [.peak: 0, .lowShelf: 1, .highShelf: 2, .lowPass: 3, .highPass: 4]
         guard !settings.bands.isEmpty, settings.bands.count <= 8,
               settings.preamp.isFinite,
@@ -250,17 +284,15 @@ final class HardwareController: ObservableObject {
         let bands: [[String: Any]] = settings.bands.map {
             ["type": types[$0.type]!, "freq": $0.frequency, "gain": $0.filterGain, "q": $0.q]
         }
-        try await perform(title: title, productID: productID, connectionID: connectionID, selectionKey: selectionKey, settings: settings) { [self] account, context in
-            let limits = try await object("/eq/tuning/preload", payload: ["target_device_id": productID], context: context, account: account)
-            let overallGain = try Self.effectiveOverallGain(settings, limits: limits)
-            let data = try await object("/eq/tuning/encode", payload: ["cmd": 1, "product_id": productID,
-                "overall_gain": overallGain, "eq_bands": bands], context: context, account: account)
-            let frame = try Self.bytes(data["hex_data"])
-            guard frame.count > 4, Int(frame[4]) == 2 + 6 * bands.count else {
-                throw HardwareIssue("官网返回的频段数量与待应用的配置不符。")
-            }
-            return (frame, limits["hid_report_id"] as? Int ?? PhantomHID.report)
+        let limits = try await object("/eq/tuning/preload", payload: ["target_device_id": productID], context: context, account: account)
+        let overallGain = try Self.effectiveOverallGain(settings, limits: limits)
+        let data = try await object("/eq/tuning/encode", payload: ["cmd": 1, "product_id": productID,
+            "overall_gain": overallGain, "eq_bands": bands], context: context, account: account)
+        let frame = try Self.bytes(data["hex_data"])
+        guard frame.count > 4, Int(frame[4]) == 2 + 6 * bands.count else {
+            throw HardwareIssue("官网返回的频段数量与待应用的配置不符。")
         }
+        return (frame, limits["hid_report_id"] as? Int ?? PhantomHID.report)
     }
 
     static func effectiveOverallGain(_ settings: EQSettings, limits: [String: Any]) throws -> Double {
